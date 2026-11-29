@@ -54,8 +54,10 @@ Zertifikat, Browser-Warnung einmal pro Gerät) — Zugang bleibt bestehen.
 
 ## 4. Datenmodell
 
-- `projects` — id, name, ziel, status (idee/aktiv/pausiert/fertig), bereich, deadline, farbe, archiviert_am
+- `projects` — id, name, **symbol** (Icon-Schlüssel), ziel, status (idee/aktiv/pausiert/fertig), bereich, deadline, farbe, archiviert_am
 - `tasks` — id, project_id (nullbar), titel, notizen, status (offen/doing/erledigt), prio, faellig, erinnern_am, tags, parent_id, quelle (manuell/mail/hermes), erstellt, erledigt
+- `notes` — id, project_id, titel, text, erstellt  *(freie Notizen je Projekt)*
+- `assets` — id, project_id, typ (datei|link), name, pfad_oder_url, groesse, erstellt  *(gespeicherte Dateien und Links)*
 - `inbox` — id, gmail_id, thread_id, von, betreff, auszug, vorschlag_json, status (neu/uebernommen/verworfen), erstellt
 - `rules` — Absender-/Muster-Whitelist und -Blacklist für den Mailfilter
 - `audit` — was/wann/woher (inkl. „aus Mail X erzeugt")
@@ -82,7 +84,12 @@ App-Prozess — die App bleibt schlank und braucht keinen API-Key.
 
 - **Heute** (Startseite): überfällig, heute, diese Woche; Schnell-Eingabe
   (`#projekt`, `!morgen`).
-- **Projekte:** Liste + Detail mit Aufgaben, Notizen, verknüpften Mails.
+- **Projekte:** Liste mit Fortschritt und offenen Punkten, jedes Projekt mit eigenem
+  **Symbol** (Icon im farbigen Feld, auswählbar beim Anlegen).
+- **Projektseite:** Kopf mit Symbol, Name, Status, Bereich, Frist und Fortschritt;
+  links Aufgaben (mit Eingabefeld), Notizen, verknüpfte Mails; rechts
+  „Gespeichert" mit **Dateien und Links** plus „+ Datei / + Link / + Notiz".
+  Das ist der Ort, an dem Sachen zu einem Projekt abgelegt werden.
 - **Inbox:** Mail-Vorschläge.
 - **Suche** über alle Felder (SQLite FTS5), Tastatur-Shortcuts, mobil nutzbar.
 
@@ -91,7 +98,7 @@ App-Prozess — die App bleibt schlank und braucht keinen API-Key.
 | Stufe | Inhalt | Aufwand |
 |---|---|---|
 | 0 | Repo, uv-venv, FastAPI-Gerüst, Schema, Login (argon2 + Session), systemd, Caddy + sslip.io | ½ Sitzung |
-| 1 | Projekte, Aufgaben, Heute-Ansicht, Filter, Suche, Schnell-Eingabe | 1 Sitzung |
+| 1 | Projekte (mit Symbol), Projektseite mit Aufgaben/Notizen/Dateien/Links, Heute-Ansicht, Filter, Suche, Schnell-Eingabe | 1–2 Sitzungen |
 | 2 | Erinnerungs-Job (5 min) + ICS-Feed für Apple Kalender | ½ Sitzung |
 | 3 | Gmail-Sync, Regelfilter, Vorschlags-Inbox, Übernehmen per Klick | 1 Sitzung |
 | 4 | LLM-Extraktion im Hermes-Cron, Whitelist-Regeln, Export JSON/CSV | ½–1 Sitzung |
