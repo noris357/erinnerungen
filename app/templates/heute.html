@@ -33,6 +33,7 @@
         <button class="box" type="submit" aria-label="Abhaken"></button>
         <div>
           <div class="title">{{ t.title }}</div>
+          {% if t.notes %}<div class="tnote">{{ t.notes }}</div>{% endif %}
           <div class="meta">
             {% if t.due %}<span class="due {{ due_class(t.due, t.status) }}">{{ fmt_due(t.due) }}</span>{% endif %}
             {% if t.recur_unit %}<span class="recur">{{ recur_label(t.recur_unit, t.recur_n) }}</span>{% endif %}
@@ -63,6 +64,7 @@
         <button class="box" type="submit" aria-label="Erledigt umschalten"></button>
         <div>
           <div class="title">{{ t.title }}</div>
+          {% if t.notes %}<div class="tnote">{{ t.notes }}</div>{% endif %}
           <div class="meta">
             {% if t.project_name %}
               <span class="proj">{{ ui.tile({'color': t.project_color, 'symbol': t.project_symbol}) }}{{ t.project_name }}</span>
