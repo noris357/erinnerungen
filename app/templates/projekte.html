@@ -6,6 +6,15 @@
   <div><div class="date">{{ rows|length }} Projekte</div><h1>Projekte</h1></div>
 </header>
 
+{% if areas %}
+<div class="chips">
+  <a href="/projekte" class="{% if not bereich %}on{% endif %}">Alle</a>
+  {% for a in areas %}
+    <a href="/projekte?bereich={{ a|urlencode }}" class="{% if bereich == a %}on{% endif %}">{{ a }}</a>
+  {% endfor %}
+</div>
+{% endif %}
+
 <div class="plist">
   {% for p in rows %}
   <a class="prow" href="/projekt/{{ p.id }}">
@@ -14,7 +23,7 @@
       <div class="sub">{{ p.goal or p.area or '—' }}</div>
     </div>
     <div class="bar"><i style="width:{{ (100 * (p.all_tasks - p.open_tasks) / p.all_tasks)|round|int if p.all_tasks else 0 }}%;background:{{ p.color }}"></i></div>
-    <div class="pcount"><b>{{ p.open_tasks }}</b>offen</div>
+    <div class="pcount"><b>{{ p.open_tasks }}</b> offen</div>
   </a>
   {% endfor %}
 </div>

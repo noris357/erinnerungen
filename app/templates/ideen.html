@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% import "ui.html" as ui %}
+{% block title %}Ideen — Erinnerungen{% endblock %}
+{% block content %}
+<header class="page">
+  <div><div class="date">{{ rows|length }} im Vorrat</div><h1>Ideen</h1></div>
+</header>
+
+<form class="quickadd" method="post" action="/ideen">
+  <input name="name" placeholder="Neue Idee in einem Satz" autocomplete="off">
+  <button type="submit" class="add" aria-label="Idee anlegen">+</button>
+</form>
+
+<div class="ideas">
+  {% for r in rows %}
+  <div class="idea">
+    <div class="itext">
+      <div class="iname">{{ r.name }}</div>
+      {% if r.goal %}<div class="idesc">{{ r.goal }}</div>{% endif %}
+      {% if r.area and r.area != 'Ideen' %}<div class="imeta">{{ r.area }}</div>{% endif %}
+    </div>
+    <form method="post" action="/ideen/{{ r.id }}/promote">
+      <button class="btn quiet" type="submit">Wird Projekt</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+
+{% if not rows %}
+<div class="empty"><p>Der Vorrat ist leer. Ideen sind Einzeiler ohne Aufwand — ein Klick später macht daraus ein Projekt.</p></div>
+{% endif %}
+{% endblock %}

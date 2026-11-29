@@ -75,6 +75,45 @@ def due_class(value: str | None, status: str) -> str:
     return ""
 
 
+CADENCES = [("taeglich", "täglich"), ("woechentlich", "wöchentlich"), ("monatlich", "monatlich")]
+
+
+def next_occurrence(cadence: str | None, weekday: int | None, base: date | None = None) -> date:
+    """Nächster fälliger Tag einer Routine (heute zählt mit)."""
+    base = base or date.today()
+    if cadence == "taeglich":
+        return base
+    if cadence == "monatlich":
+        return base
+    target = weekday if weekday is not None else base.weekday()
+    delta = (target - base.weekday()) % 7
+    return base + timedelta(days=delta)
+
+
+def advance(cadence: str | None, weekday: int | None, start: date) -> date:
+    """Nächster Lauf nach `start`."""
+    if cadence == "taeglich":
+        return start + timedelta(days=1)
+    if cadence == "monatlich":
+        month = start.month % 12 + 1
+        year = start.year + (1 if start.month == 12 else 0)
+        day = min(start.day, 28)
+        return date(year, month, day)
+    target = weekday if weekday is not None else start.weekday()
+    delta = (target - start.weekday()) % 7 or 7
+    return start + timedelta(days=delta)
+
+
+def routine_label(cadence: str | None, weekday: int | None, time_str: str | None) -> str:
+    if cadence == "taeglich":
+        label = "täglich"
+    elif cadence == "monatlich":
+        label = "monatlich"
+    else:
+        label = f"jeden {WEEKDAYS[weekday]}" if weekday is not None else "wöchentlich"
+    return f"{label}, {time_str}" if time_str else label
+
+
 def parse_quick(text: str) -> tuple[str, str | None, str | None]:
     """'Titel #projekt !morgen' -> (Titel, Projekt-Slug, Fälligkeit)."""
     project = None
@@ -107,13 +146,21 @@ def ctx(request: Request, **kw) -> dict:
     with db.connect() as conn:
         projects = [dict(r) for r in conn.execute(
             "SELECT p.*, (SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.status='offen') AS open_tasks "
-            "FROM projects p WHERE p.archived_at IS NULL ORDER BY p.name COLLATE NOCASE")]
+            "FROM projects p WHERE p.archived_at IS NULL AND p.kind IN ('projekt', 'routine') "
+            "ORDER BY p.kind, p.name COLLATE NOCASE")]
+        projects = [p for p in projects if p["open_tasks"] > 0][:9]
+        areas = [r[0] for r in conn.execute(
+            "SELECT DISTINCT area FROM projects WHERE area IS NOT NULL AND area != '' "
+            "AND archived_at IS NULL ORDER BY area COLLATE NOCASE")]
     base = {
         "request": request,
         "projects": projects,
         "ICONS": ICONS,
         "ICON_NAMES": ICON_NAMES,
         "COLORS": COLORS,
+        "areas": areas,
+        "CADENCES": CADENCES,
+        "routine_label": routine_label,
         "COLOR_NAMES": COLOR_NAMES,
         "fmt_due": fmt_due,
         "due_class": due_class,
@@ -241,10 +288,20 @@ def today_page(request: Request):
     week = [r for r in rows if r["due"] and today < r["due"] <= week_end]
     later = [r for r in rows if r["due"] and r["due"] > week_end]
     nodate = [r for r in rows if not r["due"]]
+    with db.connect() as conn:
+        routines = [dict(r) for r in conn.execute(
+            "SELECT p.*, "
+            "(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.status='erledigt') AS done_steps, "
+            "(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id) AS steps "
+            "FROM projects p WHERE p.kind = 'routine' AND p.archived_at IS NULL "
+            "AND p.next_run IS NOT NULL AND p.next_run <= ? ORDER BY p.next_run, p.name", (today,))]
+        for r in routines:
+            r["steps_list"] = [dict(t) for t in conn.execute(
+                "SELECT * FROM tasks WHERE project_id = ? ORDER BY id", (r["id"],))]
     return templates.TemplateResponse(request, "heute.html", ctx(
         request, groups=[("Überfällig", "over", overdue), ("Heute", "today", due_today),
                          ("Diese Woche", "", week), ("Später", "", later), ("Ohne Datum", "", nodate)],
-        total=len(rows)))
+        total=len(rows), routines=routines))
 
 
 @app.post("/tasks")
@@ -283,26 +340,34 @@ def toggle_task(request: Request, task_id: int):
 
 
 @app.get("/projekte", response_class=HTMLResponse)
-def projects_page(request: Request):
+def projects_page(request: Request, bereich: str = ""):
     if (redir := guard(request)):
         return redir
+    sql = ("SELECT p.*, "
+           "(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.status='offen') AS open_tasks, "
+           "(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id) AS all_tasks "
+           "FROM projects p WHERE p.archived_at IS NULL AND p.kind = 'projekt'")
+    params: list = []
+    if bereich:
+        sql += " AND p.area = ?"
+        params.append(bereich)
+    sql += " ORDER BY p.name COLLATE NOCASE"
     with db.connect() as conn:
-        rows = [dict(r) for r in conn.execute(
-            "SELECT p.*, "
-            "(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.status='offen') AS open_tasks, "
-            "(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id) AS all_tasks "
-            "FROM projects p WHERE p.archived_at IS NULL ORDER BY p.name COLLATE NOCASE")]
-    return templates.TemplateResponse(request, "projekte.html", ctx(request, rows=rows))
+        rows = [dict(r) for r in conn.execute(sql, params)]
+    return templates.TemplateResponse(request, "projekte.html", ctx(request, rows=rows, bereich=bereich))
 
 
 @app.post("/projekte")
 def create_project(request: Request, name: str = Form(""), symbol: str = Form("folder"),
-                   color: str = Form("#1e6b57"), area: str = Form(""), due: str = Form("")):
+                   color: str = Form("#1e6b57"), area: str = Form(""), due: str = Form(""),
+                   kind: str = Form("projekt"), cadence: str = Form("woechentlich"),
+                   weekday: str = Form("5"), time: str = Form("09:00")):
     if (redir := guard(request)):
         return redir
     name = name.strip()
     if not name:
         return RedirectResponse("/projekte", status_code=303)
+    kind = kind if kind in ("projekt", "routine", "idee", "liste") else "projekt"
     slug = slugify(name)
     with db.connect() as conn:
         n = 2
@@ -310,12 +375,18 @@ def create_project(request: Request, name: str = Form(""), symbol: str = Form("f
         while conn.execute("SELECT 1 FROM projects WHERE slug = ?", (slug,)).fetchone():
             slug = f"{base}-{n}"
             n += 1
+        wd = int(weekday) if weekday.isdigit() and 0 <= int(weekday) <= 6 else None
+        next_run = (next_occurrence(cadence, wd).isoformat() if kind == "routine" else None)
         conn.execute(
-            "INSERT INTO projects(name, slug, symbol, color, area, due, created_at) VALUES(?,?,?,?,?,?,?)",
-            (name, slug, symbol if symbol in ICONS else "folder", color, area.strip(), due or None, now_iso()))
+            "INSERT INTO projects(name, slug, symbol, color, area, due, created_at, kind, cadence, weekday, time, next_run) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            (name, slug, symbol if symbol in ICONS else "folder", color, area.strip(), due or None, now_iso(),
+             kind, (cadence if kind == "routine" else None), wd if kind == "routine" else None,
+             (time or None) if kind == "routine" else None, next_run))
         conn.commit()
-    db.audit("project_create", name)
-    return RedirectResponse("/projekte", status_code=303)
+    db.audit("project_create", f"{kind}: {name}")
+    target = {"routine": "/routinen", "idee": "/ideen", "liste": "/listen"}.get(kind, "/projekte")
+    return RedirectResponse(target, status_code=303)
 
 
 @app.get("/projekt/{project_id}", response_class=HTMLResponse)
@@ -333,11 +404,14 @@ def project_page(request: Request, project_id: int):
             "SELECT * FROM notes WHERE project_id = ? ORDER BY id DESC", (project_id,))]
         assets = [dict(r) for r in conn.execute(
             "SELECT * FROM assets WHERE project_id = ? ORDER BY id DESC", (project_id,))]
+        runs = [dict(r) for r in conn.execute(
+            "SELECT * FROM routine_runs WHERE project_id = ? ORDER BY run_date DESC LIMIT 8", (project_id,))]
     done = sum(1 for t in tasks if t["status"] == "erledigt")
     pct = round(100 * done / len(tasks)) if tasks else 0
     return templates.TemplateResponse(request, "projekt.html", ctx(
         request, p=p, tasks=tasks, notes=notes, assets=assets, pct=pct,
-        open_count=len(tasks) - done))
+        open_count=len(tasks) - done, runs=runs,
+        steps_open=len(tasks) - done))
 
 
 @app.post("/projekt/{project_id}/task")
@@ -462,3 +536,100 @@ def inbox_drop(request: Request, item_id: int):
         conn.execute("UPDATE inbox SET status = 'verworfen' WHERE id = ?", (item_id,))
         conn.commit()
     return RedirectResponse("/eingang", status_code=303)
+
+
+# ---------------------------------------------------------------- Routinen
+@app.get("/routinen", response_class=HTMLResponse)
+def routines_page(request: Request):
+    if (redir := guard(request)):
+        return redir
+    today = date.today().isoformat()
+    with db.connect() as conn:
+        rows = []
+        for r in conn.execute(
+                "SELECT p.*, "
+                "(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.status='erledigt') AS done_steps, "
+                "(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id) AS steps, "
+                "(SELECT COUNT(*) FROM routine_runs rr WHERE rr.project_id = p.id) AS runs "
+                "FROM projects p WHERE p.kind = 'routine' AND p.archived_at IS NULL "
+                "ORDER BY p.name COLLATE NOCASE"):
+            d = dict(r)
+            d["due_today"] = bool(d["next_run"] and d["next_run"] <= today)
+            rows.append(d)
+    return templates.TemplateResponse(request, "routinen.html", ctx(request, rows=rows))
+
+
+@app.post("/routine/{project_id}/complete")
+def complete_routine(request: Request, project_id: int):
+    if (redir := guard(request)):
+        return redir
+    with db.connect() as conn:
+        row = conn.execute("SELECT * FROM projects WHERE id = ? AND kind = 'routine'", (project_id,)).fetchone()
+        if not row:
+            return RedirectResponse("/routinen", status_code=303)
+        run_date = row["next_run"] or date.today().isoformat()
+        run_day = date.fromisoformat(run_date[:10])
+        conn.execute("INSERT INTO routine_runs(project_id, run_date, done_at) VALUES(?,?,?)",
+                     (project_id, run_date, now_iso()))
+        conn.execute("UPDATE projects SET next_run = ?, last_done = ? WHERE id = ?",
+                     (advance(row["cadence"], row["weekday"], run_day).isoformat(), now_iso(), project_id))
+        conn.execute("UPDATE tasks SET status = 'offen', done_at = NULL WHERE project_id = ?", (project_id,))
+        conn.commit()
+    db.audit("routine_done", str(project_id))
+    return RedirectResponse(request.headers.get("referer", "/routinen"), status_code=303)
+
+
+# ---------------------------------------------------------------- Ideen
+@app.get("/ideen", response_class=HTMLResponse)
+def ideas_page(request: Request):
+    if (redir := guard(request)):
+        return redir
+    with db.connect() as conn:
+        rows = [dict(r) for r in conn.execute(
+            "SELECT * FROM projects WHERE kind = 'idee' AND archived_at IS NULL ORDER BY id DESC")]
+    return templates.TemplateResponse(request, "ideen.html", ctx(request, rows=rows))
+
+
+@app.post("/ideen")
+def idea_create(request: Request, name: str = Form(""), area: str = Form(""), goal: str = Form("")):
+    if (redir := guard(request)):
+        return redir
+    name = name.strip()
+    if name:
+        with db.connect() as conn:
+            base = slugify(name)
+            slug, n = base, 2
+            while conn.execute("SELECT 1 FROM projects WHERE slug = ?", (slug,)).fetchone():
+                slug = f"{base}-{n}"
+                n += 1
+            conn.execute(
+                "INSERT INTO projects(name, slug, symbol, color, area, goal, created_at, kind) "
+                "VALUES(?,?,?,?,?,?,?,'idee')",
+                (name, slug, "star", "#5b4a8a", area.strip(), goal.strip(), now_iso()))
+            conn.commit()
+    return RedirectResponse("/ideen", status_code=303)
+
+
+@app.post("/ideen/{project_id}/promote")
+def idea_promote(request: Request, project_id: int):
+    if (redir := guard(request)):
+        return redir
+    with db.connect() as conn:
+        conn.execute("UPDATE projects SET kind = 'projekt' WHERE id = ? AND kind = 'idee'", (project_id,))
+        conn.commit()
+    return RedirectResponse(f"/projekt/{project_id}", status_code=303)
+
+
+# ---------------------------------------------------------------- Listen
+@app.get("/listen", response_class=HTMLResponse)
+def lists_page(request: Request):
+    if (redir := guard(request)):
+        return redir
+    with db.connect() as conn:
+        rows = [dict(r) for r in conn.execute(
+            "SELECT * FROM projects WHERE kind = 'liste' AND archived_at IS NULL ORDER BY name COLLATE NOCASE")]
+        for r in rows:
+            r["items"] = [dict(t) for t in conn.execute(
+                "SELECT * FROM tasks WHERE project_id = ? ORDER BY status, id", (r["id"],))]
+            r["open_items"] = sum(1 for t in r["items"] if t["status"] == "offen")
+    return templates.TemplateResponse(request, "listen.html", ctx(request, rows=rows))

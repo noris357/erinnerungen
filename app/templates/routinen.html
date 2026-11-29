@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% import "ui.html" as ui %}
+{% block title %}Routinen — Erinnerungen{% endblock %}
+{% block content %}
+<header class="page">
+  <div><div class="date">{{ rows|length }} wiederkehrend</div><h1>Routinen</h1></div>
+</header>
+
+{% for r in rows %}
+<div class="rcard {% if r.due_today %}due{% endif %}">
+  <div class="rtop">
+    {{ ui.tile(r) }}
+    <div class="rtext">
+      <a class="rname" href="/projekt/{{ r.id }}">{{ r.name }}</a>
+      <div class="rmeta">
+        {{ routine_label(r.cadence, r.weekday, r.time) }}
+        {% if r.next_run %}· nächster Lauf {{ fmt_due(r.next_run) }}{% endif %}
+        {% if r.runs %} · {{ r.runs }}× erledigt{% endif %}
+      </div>
+    </div>
+    <div class="rsteps">{{ r.done_steps }}/{{ r.steps }} Schritte</div>
+  </div>
+  {% if r.due_today %}
+  <form method="post" action="/routine/{{ r.id }}/complete" class="raction">
+    <button class="btn primary" type="submit">Lauf abschließen</button>
+    <span class="muted">hakt den Lauf ab und plant den nächsten</span>
+  </form>
+  {% endif %}
+</div>
+{% endfor %}
+
+{% if not rows %}<div class="empty"><p>Noch keine Routinen. Leg unten die erste an — zum Beispiel „Games Business" jeden Samstag.</p></div>{% endif %}
+
+<details class="newbox" {% if not rows %}open{% endif %}>
+  <summary>Neue Routine</summary>
+  <form method="post" action="/projekte" class="formgrid">
+    <input type="hidden" name="kind" value="routine">
+    <label>Name<input name="name" required placeholder="z. B. Games Business"></label>
+    <label>Bereich<input name="area" placeholder="Business, Haushalt …"></label>
+    <label>Takt
+      <select name="cadence">
+        {% for value, label in CADENCES %}<option value="{{ value }}" {% if value == 'woechentlich' %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Wochentag
+      <select name="weekday">
+        <option value="0">Montag</option><option value="1">Dienstag</option><option value="2">Mittwoch</option>
+        <option value="3">Donnerstag</option><option value="4">Freitag</option>
+        <option value="5" selected>Samstag</option><option value="6">Sonntag</option>
+      </select>
+    </label>
+    <label>Uhrzeit<input name="time" type="time" value="09:00"></label>
+    <label>Farbe
+      <select name="color">
+        {% for c in COLORS %}<option value="{{ c }}">{{ COLOR_NAMES.get(c, c) }}</option>{% endfor %}
+      </select>
+    </label>
+    <fieldset class="icons">
+      <legend>Symbol</legend>
+      {% for key, label in ICON_NAMES %}
+        <label class="iconopt" title="{{ label }}">
+          <input type="radio" name="symbol" value="{{ key }}" {% if key == 'calendar' %}checked{% endif %}>
+          <span class="ico">{{ ICONS[key]|safe }}</span>
+        </label>
+      {% endfor %}
+    </fieldset>
+    <button class="btn primary" type="submit">Routine anlegen</button>
+  </form>
+</details>
+{% endblock %}

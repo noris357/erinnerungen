@@ -2,7 +2,13 @@
 {% import "ui.html" as ui with context %}
 {% block title %}{{ p.name }} — Erinnerungen{% endblock %}
 {% block content %}
+{% if p.kind == 'routine' %}
+<a class="backlink" href="/routinen">← Routinen</a>
+{% elif p.kind == 'liste' %}
+<a class="backlink" href="/listen">← Listen</a>
+{% else %}
 <a class="backlink" href="/projekte">← Projekte</a>
+{% endif %}
 
 <div class="dhead">
   {{ ui.tile(p, 'lg') }}
@@ -13,18 +19,39 @@
 </div>
 
 <div class="dmeta">
-  <span>Status <b>{{ p.status }}</b></span>
-  {% if p.area %}<span>Bereich <b>{{ p.area }}</b></span>{% endif %}
-  {% if p.due %}<span>Frist <b>{{ fmt_due(p.due) }}</b></span>{% endif %}
-  <span>Fortschritt <b>{{ pct }} %</b></span>
+  {% if p.kind == 'routine' %}
+    <span>Takt <b>{{ routine_label(p.cadence, p.weekday, p.time) }}</b></span>
+    <span>Nächster Lauf <b>{{ fmt_due(p.next_run) }}</b></span>
+    {% if p.last_done %}<span>Zuletzt <b>{{ p.last_done[:10] }}</b></span>{% endif %}
+    <span>Schritte <b>{{ steps_open }} offen</b></span>
+  {% else %}
+    <span>Status <b>{{ p.status }}</b></span>
+    {% if p.area %}<span>Bereich <b>{{ p.area }}</b></span>{% endif %}
+    {% if p.due %}<span>Frist <b>{{ fmt_due(p.due) }}</b></span>{% endif %}
+    <span>Fortschritt <b>{{ pct }} %</b></span>
+  {% endif %}
 </div>
+
+{% if p.kind == 'routine' %}
+<div class="rbar">
+  <form method="post" action="/routine/{{ p.id }}/complete">
+    <button class="btn primary" type="submit">Lauf abschließen</button>
+  </form>
+  <span class="muted">Setzt die Schritte zurück und plant den nächsten Lauf am {{ fmt_due(p.next_run) }}.</span>
+  {% if runs %}
+  <div class="rhist">
+    {% for r in runs %}<span class="pill">{{ fmt_due(r.run_date) }}</span>{% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endif %}
 
 <div class="dgrid">
   <div class="col">
     <section class="group">
-      <div class="group-head"><h2>Aufgaben</h2><span class="n">{{ open_count }} offen</span></div>
+      <div class="group-head"><h2>{% if p.kind == 'routine' %}Schritte{% else %}Aufgaben{% endif %}</h2><span class="n">{{ open_count }} offen</span></div>
       <form class="quickadd small" method="post" action="/projekt/{{ p.id }}/task">
-        <input name="title" placeholder="Neue Aufgabe — !morgen setzt die Frist" autocomplete="off">
+        <input name="title" placeholder="{% if p.kind == 'routine' %}Neuer Schritt{% elif p.kind == 'liste' %}Neuer Eintrag{% else %}Neue Aufgabe — !morgen setzt die Frist{% endif %}" autocomplete="off">
         <input name="due" type="date" class="dateinput">
         <button type="submit" class="add" aria-label="Anlegen">+</button>
       </form>
@@ -105,7 +132,12 @@
       <div class="panel-box tight">
         <div class="kv"><span>Status</span><b>{{ p.status }}</b></div>
         <div class="kv"><span>Bereich</span><b>{{ p.area or '—' }}</b></div>
+        {% if p.kind == 'routine' %}
+        <div class="kv"><span>Takt</span><b>{{ routine_label(p.cadence, p.weekday, p.time) }}</b></div>
+        <div class="kv"><span>Nächster Lauf</span><b>{{ fmt_due(p.next_run) or '—' }}</b></div>
+        {% else %}
         <div class="kv"><span>Frist</span><b>{{ fmt_due(p.due) or '—' }}</b></div>
+        {% endif %}
         <div class="kv"><span>Angelegt</span><b>{{ p.created_at[:10] }}</b></div>
       </div>
     </div>

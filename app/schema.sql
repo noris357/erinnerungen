@@ -17,12 +17,26 @@ CREATE TABLE IF NOT EXISTS projects (
   slug TEXT NOT NULL UNIQUE,
   symbol TEXT NOT NULL DEFAULT 'folder',
   color TEXT NOT NULL DEFAULT '#1e6b57',
+  kind TEXT NOT NULL DEFAULT 'projekt',        -- projekt | routine | idee | liste
   status TEXT NOT NULL DEFAULT 'aktiv',
   area TEXT DEFAULT '',
   goal TEXT DEFAULT '',
   due TEXT,
   archived_at TEXT,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  -- nur für kind = 'routine'
+  cadence TEXT,          -- taeglich | woechentlich | monatlich
+  weekday INTEGER,       -- 0 = Montag … 6 = Sonntag
+  time TEXT,             -- '09:00'
+  next_run TEXT,
+  last_done TEXT
+);
+
+CREATE TABLE IF NOT EXISTS routine_runs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  run_date TEXT NOT NULL,
+  done_at TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS tasks (
@@ -75,3 +89,4 @@ CREATE TABLE IF NOT EXISTS audit (
 
 CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status, due);
 CREATE INDEX IF NOT EXISTS idx_tasks_project ON tasks(project_id);
+CREATE INDEX IF NOT EXISTS idx_routine_runs ON routine_runs(project_id, run_date);

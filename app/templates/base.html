@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Erinnerungen{% endblock %}</title>
-<link rel="stylesheet" href="/static/style.css?v=2">
+<link rel="stylesheet" href="/static/style.css?v=4">
 </head>
 <body>
 {% if not bare %}
@@ -14,13 +14,16 @@
     <div class="brand"><span class="brand-mark">E</span><span class="brand-name">Erinnerungen</span></div>
     <nav>
       <a href="/" {% if active == 'heute' %}aria-current="true"{% endif %}>Heute</a>
-      <a href="/eingang" {% if active == 'eingang' %}aria-current="true"{% endif %}>Eingang</a>
+      <a href="/routinen" {% if active == 'routinen' %}aria-current="true"{% endif %}>Routinen</a>
       <a href="/projekte" {% if active == 'projekte' %}aria-current="true"{% endif %}>Projekte</a>
+      <a href="/ideen" {% if active == 'ideen' %}aria-current="true"{% endif %}>Ideen</a>
+      <a href="/listen" {% if active == 'listen' %}aria-current="true"{% endif %}>Listen</a>
+      <a href="/eingang" {% if active == 'eingang' %}aria-current="true"{% endif %}>Eingang</a>
     </nav>
     <div class="projnav">
       <h2>Projekte</h2>
       {% for p in projects %}
-        <a href="/projekt/{{ p.id }}">{{ ui.tile(p) }}<span>{{ p.name }}</span></a>
+        <a href="/projekt/{{ p.id }}">{{ ui.tile(p) }}<span>{{ p.name }}</span>{% if p.kind == 'routine' %}<span class="rtag">Routine</span>{% endif %}</a>
       {% endfor %}
       {% if not projects %}<span class="empty-mini">Noch keine Projekte</span>{% endif %}
     </div>

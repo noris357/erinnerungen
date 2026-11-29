@@ -20,11 +20,31 @@ def connect() -> sqlite3.Connection:
     return conn
 
 
+# Spalten, die nach dem ersten Deploy dazugekommen sind: (Tabelle, Spalte, DDL)
+MIGRATIONS = [
+    ("projects", "kind", "TEXT NOT NULL DEFAULT 'projekt'"),
+    ("projects", "cadence", "TEXT"),
+    ("projects", "weekday", "INTEGER"),
+    ("projects", "time", "TEXT"),
+    ("projects", "next_run", "TEXT"),
+    ("projects", "last_done", "TEXT"),
+]
+
+
+def migrate(conn: sqlite3.Connection) -> None:
+    """Fehlende Spalten ergänzen, alte Datenbank weiterverwenden."""
+    for table, column, ddl in MIGRATIONS:
+        cols = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
+        if column not in cols:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
+
+
 def init() -> None:
     DATA.mkdir(parents=True, exist_ok=True)
     (DATA / "assets").mkdir(exist_ok=True)
     conn = connect()
     conn.executescript(SCHEMA.read_text())
+    migrate(conn)
     conn.commit()
     conn.close()
 

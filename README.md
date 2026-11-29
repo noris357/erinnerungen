@@ -3,9 +3,18 @@
 Selbst gehostete Web-App für Projekte, Aufgaben und Erinnerungen, mit
 Vorschlägen aus Gmail.
 
-Status: **Stufe 0/1 live** auf https://5-222-47-5.sslip.io — Login, Projekte
-mit Symbolen, Aufgaben, Notizen, Dateien/Links. Plan in [PLAN.md](PLAN.md),
-Entwurfs-Mockups `entwurf.html` / `entwurf-v2.html`.
+Status: **Stufe 1 live** auf https://5-222-47-5.sslip.io — vier Arten
+(Projekt, Routine, Idee, Liste), Projektseiten mit Notizen, Dateien und Links.
+Plan in [PLAN.md](PLAN.md), Entwurfs-Mockups `entwurf.html` / `entwurf-v2.html`.
+
+## Aufbau der App
+
+- **Heute** — fällige Routinen mit ihren Schritten, dann überfällig / heute / diese Woche
+- **Routinen** — wiederkehrende Abläufe (Takt, Wochentag, Uhrzeit); „Lauf abschließen" setzt die Schritte zurück und plant den nächsten Termin
+- **Projekte** — Filter nach Bereich, Fortschritt, Projektseite mit Aufgaben, Notizen, Dateien/Links
+- **Ideen** — Ein-Satz-Vorrat, ein Klick macht daraus ein Projekt
+- **Listen** — Einkauf, Geschenkideen & Co., nur zum Abhaken
+- **Eingang** — Platzhalter für die Mail-Vorschläge (Stufe 3)
 
 ## Eckpunkte
 

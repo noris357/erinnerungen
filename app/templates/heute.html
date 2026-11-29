@@ -11,12 +11,44 @@
   <button type="submit" class="add" aria-label="Anlegen">+</button>
 </form>
 
+{% if routines %}
+<section class="group">
+  <div class="group-head routines"><h2>Routinen</h2><span class="n">{{ routines|length }}</span></div>
+  {% for r in routines %}
+  <div class="rcard due">
+    <div class="rtop">
+      {{ ui.tile(r) }}
+      <div class="rtext">
+        <a class="rname" href="/projekt/{{ r.id }}">{{ r.name }}</a>
+        <div class="rmeta">{{ routine_label(r.cadence, r.weekday, r.time) }} · fällig {{ fmt_due(r.next_run) }}</div>
+      </div>
+      <div class="rsteps">{{ r.done_steps }}/{{ r.steps }}</div>
+    </div>
+    <div class="litems flush">
+      {% for t in r.steps_list %}
+      <form method="post" action="/tasks/{{ t.id }}/toggle" class="task {% if t.status == 'erledigt' %}done{% endif %}">
+        <button class="box" type="submit" aria-label="Abhaken"></button>
+        <div><div class="title">{{ t.title }}</div></div>
+        <span class="prio"></span>
+      </form>
+      {% endfor %}
+      {% if not r.steps_list %}<div class="pad muted">Noch keine Schritte hinterlegt.</div>{% endif %}
+    </div>
+    <form method="post" action="/routine/{{ r.id }}/complete" class="raction">
+      <button class="btn primary" type="submit">Lauf abschließen</button>
+      <span class="muted">plant den nächsten Lauf</span>
+    </form>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
 {% for name, cls, items in groups %}
   {% if items %}
   <section class="group">
     <div class="group-head {{ cls }}"><h2>{{ name }}</h2><span class="n">{{ items|length }}</span></div>
     <div class="list">
-      {% for t in items %}
+      {% for t in (items[:5] if name == 'Ohne Datum' else items) %}
       <form method="post" action="/tasks/{{ t.id }}/toggle" class="task">
         <button class="box" type="submit" aria-label="Erledigt umschalten"></button>
         <div>
@@ -31,12 +63,15 @@
         <span class="prio {{ t.prio }}"></span>
       </form>
       {% endfor %}
+      {% if name == 'Ohne Datum' and items|length > 5 %}
+      <a class="morelink" href="/projekte">+ {{ items|length - 5 }} weitere ohne Datum → Projekte</a>
+      {% endif %}
     </div>
   </section>
   {% endif %}
 {% endfor %}
 
-{% if total == 0 %}
+{% if total == 0 and not routines %}
 <div class="empty">
   <p>Noch keine Aufgaben. Schreib eine in das Feld oben — <code>#projekt</code> ordnet sie zu, <code>!morgen</code> setzt die Fälligkeit.</p>
 </div>

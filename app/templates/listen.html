@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% import "ui.html" as ui %}
+{% block title %}Listen — Erinnerungen{% endblock %}
+{% block content %}
+<header class="page">
+  <div><div class="date">{{ rows|length }} Listen</div><h1>Listen</h1></div>
+</header>
+
+<div class="lists">
+  {% for l in rows %}
+  <section class="lcard">
+    <div class="ltop">{{ ui.tile(l) }}<span class="lname">{{ l.name }}</span><span class="ln">{{ l.open_items }}</span></div>
+    <form class="quickadd small tight" method="post" action="/projekt/{{ l.id }}/task">
+      <input name="title" placeholder="Eintrag hinzufügen" autocomplete="off">
+      <button type="submit" class="add" aria-label="Hinzufügen">+</button>
+    </form>
+    <div class="litems">
+      {% for t in l["items"] %}
+      <form method="post" action="/tasks/{{ t.id }}/toggle" class="task {% if t.status == 'erledigt' %}done{% endif %}">
+        <button class="box" type="submit" aria-label="Abhaken"></button>
+        <div><div class="title">{{ t.title }}</div></div>
+        <span class="prio"></span>
+      </form>
+      {% endfor %}
+      {% if not l["items"] %}<div class="pad muted">Leer.</div>{% endif %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+
+{% if not rows %}<div class="empty"><p>Noch keine Listen. Einkauf, Geschenkideen, Packliste — alles, was nur abgehakt wird.</p></div>{% endif %}
+
+<details class="newbox" {% if not rows %}open{% endif %}>
+  <summary>Neue Liste</summary>
+  <form method="post" action="/projekte" class="formgrid">
+    <input type="hidden" name="kind" value="liste">
+    <label>Name<input name="name" required placeholder="z. B. Einkaufsliste"></label>
+    <label>Bereich<input name="area" placeholder="Haushalt, Reisen …"></label>
+    <label>Farbe
+      <select name="color">
+        {% for c in COLORS %}<option value="{{ c }}">{{ COLOR_NAMES.get(c, c) }}</option>{% endfor %}
+      </select>
+    </label>
+    <fieldset class="icons">
+      <legend>Symbol</legend>
+      {% for key, label in ICON_NAMES %}
+        <label class="iconopt" title="{{ label }}">
+          <input type="radio" name="symbol" value="{{ key }}" {% if key == 'cart' %}checked{% endif %}>
+          <span class="ico">{{ ICONS[key]|safe }}</span>
+        </label>
+      {% endfor %}
+    </fieldset>
+    <button class="btn primary" type="submit">Liste anlegen</button>
+  </form>
+</details>
+{% endblock %}
