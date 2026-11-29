@@ -74,7 +74,7 @@
         <button type="submit" class="add" aria-label="Anlegen">+</button>
       </form>
       <div class="list">
-        {% for t in tasks %}
+        {% for t in tasks_open %}
         <form method="post" action="/tasks/{{ t.id }}/toggle" class="task {% if t.status == 'erledigt' %}done{% endif %}">
           <button class="box" type="submit" aria-label="Erledigt umschalten"></button>
           <div>
@@ -90,8 +90,25 @@
           <span class="prio {{ t.prio }}"></span>
         </form>
         {% endfor %}
-        {% if not tasks %}<div class="pad muted">Noch keine Aufgaben.</div>{% endif %}
+        {% if not tasks_open %}<div class="pad muted">Noch keine offenen Punkte.</div>{% endif %}
       </div>
+
+      {% if tasks_done %}
+      <div class="donebar">Erledigt <span class="n">{{ tasks_done|length }}</span></div>
+      <div class="list done">
+        {% for t in tasks_done %}
+        <form method="post" action="/tasks/{{ t.id }}/toggle" class="task done">
+          <button class="box" type="submit" aria-label="Wieder öffnen"></button>
+          <div>
+            <div class="title">{{ t.title }}</div>
+            {% if t.notes %}<div class="tnote">{{ t.notes }}</div>{% endif %}
+            {% if t.due %}<div class="meta"><span class="due">{{ fmt_due(t.due) }}</span></div>{% endif %}
+          </div>
+          <span class="prio"></span>
+        </form>
+        {% endfor %}
+      </div>
+      {% endif %}
     </section>
 
     <section class="group">

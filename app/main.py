@@ -481,19 +481,23 @@ def project_page(request: Request, project_id: int):
             return RedirectResponse("/projekte", status_code=303)
         p = dict(project)
         tasks = [dict(r) for r in conn.execute(
-            "SELECT * FROM tasks WHERE project_id = ? ORDER BY status, (due IS NULL), due, id", (project_id,))]
+            "SELECT * FROM tasks WHERE project_id = ? "
+            "ORDER BY CASE WHEN status = 'erledigt' THEN 1 ELSE 0 END, (due IS NULL), due, id", (project_id,))]
         notes = [dict(r) for r in conn.execute(
             "SELECT * FROM notes WHERE project_id = ? ORDER BY id DESC", (project_id,))]
         assets = [dict(r) for r in conn.execute(
             "SELECT * FROM assets WHERE project_id = ? ORDER BY id DESC", (project_id,))]
         runs = [dict(r) for r in conn.execute(
             "SELECT * FROM routine_runs WHERE project_id = ? ORDER BY run_date DESC LIMIT 8", (project_id,))]
-    done = sum(1 for t in tasks if t["status"] == "erledigt")
+    tasks_open = [t for t in tasks if t["status"] != "erledigt"]
+    tasks_done = [t for t in tasks if t["status"] == "erledigt"]
+    done = len(tasks_done)
     pct = round(100 * done / len(tasks)) if tasks else 0
     return templates.TemplateResponse(request, "projekt.html", ctx(
-        request, p=p, tasks=tasks, notes=notes, assets=assets, pct=pct,
-        open_count=len(tasks) - done, runs=runs,
-        steps_open=len(tasks) - done))
+        request, p=p, tasks=tasks, tasks_open=tasks_open, tasks_done=tasks_done,
+        notes=notes, assets=assets, pct=pct,
+        open_count=len(tasks_open), runs=runs,
+        steps_open=len(tasks_open)))
 
 
 @app.post("/projekt/{project_id}/task")
@@ -726,6 +730,7 @@ def lists_page(request: Request):
             "SELECT * FROM projects WHERE kind = 'liste' AND archived_at IS NULL ORDER BY name COLLATE NOCASE")]
         for r in rows:
             r["items"] = [dict(t) for t in conn.execute(
-                "SELECT * FROM tasks WHERE project_id = ? ORDER BY status, id", (r["id"],))]
+                "SELECT * FROM tasks WHERE project_id = ? "
+                "ORDER BY CASE WHEN status = 'erledigt' THEN 1 ELSE 0 END, id", (r["id"],))]
             r["open_items"] = sum(1 for t in r["items"] if t["status"] == "offen")
     return templates.TemplateResponse(request, "listen.html", ctx(request, rows=rows))
