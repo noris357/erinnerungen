@@ -20,24 +20,34 @@
       {{ ui.tile(r) }}
       <div class="rtext">
         <a class="rname" href="/projekt/{{ r.id }}">{{ r.name }}</a>
-        <div class="rmeta">{{ routine_label(r.cadence, r.weekday, r.time) }} · fällig {{ fmt_due(r.next_run) }}</div>
+        <div class="rmeta">
+          {% if r.cadence %}{{ routine_label(r.cadence, r.weekday, r.time) }} · fällig {{ fmt_due(r.next_run) }}
+          {% else %}{{ r.due_count }} Punkte mit eigenem Intervall{% endif %}
+        </div>
       </div>
-      <div class="rsteps">{{ r.done_steps }}/{{ r.steps }}</div>
+      <div class="rsteps">{{ r.due_count }} fällig</div>
     </div>
     <div class="litems flush">
-      {% for t in r.steps_list %}
+      {% for t in r.due_tasks %}
       <form method="post" action="/tasks/{{ t.id }}/toggle" class="task {% if t.status == 'erledigt' %}done{% endif %}">
         <button class="box" type="submit" aria-label="Abhaken"></button>
-        <div><div class="title">{{ t.title }}</div></div>
+        <div>
+          <div class="title">{{ t.title }}</div>
+          <div class="meta">
+            {% if t.due %}<span class="due {{ due_class(t.due, t.status) }}">{{ fmt_due(t.due) }}</span>{% endif %}
+            {% if t.recur_unit %}<span class="recur">{{ recur_label(t.recur_unit, t.recur_n) }}</span>{% endif %}
+          </div>
+        </div>
         <span class="prio"></span>
       </form>
       {% endfor %}
-      {% if not r.steps_list %}<div class="pad muted">Noch keine Schritte hinterlegt.</div>{% endif %}
     </div>
+    {% if not r.has_recur %}
     <form method="post" action="/routine/{{ r.id }}/complete" class="raction">
       <button class="btn primary" type="submit">Lauf abschließen</button>
       <span class="muted">plant den nächsten Lauf</span>
     </form>
+    {% endif %}
   </div>
   {% endfor %}
 </section>

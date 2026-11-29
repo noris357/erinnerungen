@@ -48,7 +48,10 @@ CREATE TABLE IF NOT EXISTS tasks (
   due TEXT,
   source TEXT NOT NULL DEFAULT 'manuell',    -- manuell | mail | hermes
   created_at TEXT NOT NULL,
-  done_at TEXT
+  done_at TEXT,
+  recur_unit TEXT,                           -- day | week | month | year
+  recur_n INTEGER,
+  last_done TEXT
 );
 
 CREATE TABLE IF NOT EXISTS notes (

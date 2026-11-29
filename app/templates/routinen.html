@@ -13,14 +13,13 @@
     <div class="rtext">
       <a class="rname" href="/projekt/{{ r.id }}">{{ r.name }}</a>
       <div class="rmeta">
-        {{ routine_label(r.cadence, r.weekday, r.time) }}
-        {% if r.next_run %}· nächster Lauf {{ fmt_due(r.next_run) }}{% endif %}
-        {% if r.runs %} · {{ r.runs }}× erledigt{% endif %}
+        {% if r.cadence %}{{ routine_label(r.cadence, r.weekday, r.time) }}{% else %}{{ r.steps }} Punkte{% endif %}
+        {% if r.next_due %}· nächster Punkt {{ fmt_due(r.next_due) }}{% endif %}
       </div>
     </div>
-    <div class="rsteps">{{ r.done_steps }}/{{ r.steps }} Schritte</div>
+    <div class="rsteps">{{ r.due_count }} fällig</div>
   </div>
-  {% if r.due_today %}
+  {% if r.due_today and r.cadence and r.steps %}
   <form method="post" action="/routine/{{ r.id }}/complete" class="raction">
     <button class="btn primary" type="submit">Lauf abschließen</button>
     <span class="muted">hakt den Lauf ab und plant den nächsten</span>

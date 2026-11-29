@@ -104,6 +104,36 @@ def advance(cadence: str | None, weekday: int | None, start: date) -> date:
     return start + timedelta(days=delta)
 
 
+def advance_recur(base: date, unit: str, n: int) -> date:
+    """Nächste Fälligkeit einer wiederkehrenden Aufgabe."""
+    if unit == "day":
+        return base + timedelta(days=n)
+    if unit == "week":
+        return base + timedelta(weeks=n)
+    if unit == "month":
+        month = (base.month - 1 + n) % 12 + 1
+        year = base.year + (base.month - 1 + n) // 12
+        day = min(base.day, 28)
+        return date(year, month, day)
+    if unit == "year":
+        return date(base.year + n, base.month, min(base.day, 28))
+    return base
+
+
+def recur_label(unit: str | None, n: int | None) -> str:
+    if not unit or not n:
+        return ""
+    if unit == "day":
+        return "täglich" if n == 1 else f"alle {n} Tage"
+    if unit == "week":
+        return "wöchentlich" if n == 1 else f"alle {n} Wochen"
+    if unit == "month":
+        return "monatlich" if n == 1 else f"alle {n} Monate"
+    if unit == "year":
+        return "jährlich" if n == 1 else f"alle {n} Jahre"
+    return ""
+
+
 def routine_label(cadence: str | None, weekday: int | None, time_str: str | None) -> str:
     if cadence == "taeglich":
         label = "täglich"
@@ -161,6 +191,7 @@ def ctx(request: Request, **kw) -> dict:
         "areas": areas,
         "CADENCES": CADENCES,
         "routine_label": routine_label,
+        "recur_label": recur_label,
         "COLOR_NAMES": COLOR_NAMES,
         "fmt_due": fmt_due,
         "due_class": due_class,
@@ -282,22 +313,36 @@ def today_page(request: Request):
         rows = [dict(r) for r in conn.execute(
             "SELECT t.*, p.name AS project_name, p.symbol AS project_symbol, p.color AS project_color "
             "FROM tasks t LEFT JOIN projects p ON p.id = t.project_id "
-            "WHERE t.status = 'offen' ORDER BY (t.due IS NULL), t.due, t.id")]
+            "WHERE t.status = 'offen' AND (p.kind IS NULL OR p.kind != 'routine') "
+            "ORDER BY (t.due IS NULL), t.due, t.id")]
     overdue = [r for r in rows if r["due"] and r["due"] < today]
     due_today = [r for r in rows if r["due"] == today]
     week = [r for r in rows if r["due"] and today < r["due"] <= week_end]
     later = [r for r in rows if r["due"] and r["due"] > week_end]
     nodate = [r for r in rows if not r["due"]]
     with db.connect() as conn:
-        routines = [dict(r) for r in conn.execute(
-            "SELECT p.*, "
-            "(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.status='erledigt') AS done_steps, "
-            "(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id) AS steps "
-            "FROM projects p WHERE p.kind = 'routine' AND p.archived_at IS NULL "
-            "AND p.next_run IS NOT NULL AND p.next_run <= ? ORDER BY p.next_run, p.name", (today,))]
-        for r in routines:
-            r["steps_list"] = [dict(t) for t in conn.execute(
-                "SELECT * FROM tasks WHERE project_id = ? ORDER BY id", (r["id"],))]
+        routines = []
+        for row in conn.execute(
+                "SELECT * FROM projects WHERE kind = 'routine' AND archived_at IS NULL "
+                "ORDER BY name COLLATE NOCASE"):
+            r = dict(row)
+            if r["cadence"]:
+                # Takt-Routine: Schritte erscheinen nur am Lauf-Tag
+                if not r["next_run"] or r["next_run"] > today:
+                    continue
+                due = [dict(t) for t in conn.execute(
+                    "SELECT * FROM tasks WHERE project_id = ? AND status = 'offen' ORDER BY id",
+                    (r["id"],))]
+            else:
+                due = [dict(t) for t in conn.execute(
+                    "SELECT * FROM tasks WHERE project_id = ? AND status = 'offen' "
+                    "AND due IS NOT NULL AND due <= ? ORDER BY due, id", (r["id"], today))]
+            if not due:
+                continue
+            r["due_tasks"] = due
+            r["due_count"] = len(due)
+            r["has_recur"] = any(t["recur_unit"] for t in due)
+            routines.append(r)
     return templates.TemplateResponse(request, "heute.html", ctx(
         request, groups=[("Überfällig", "over", overdue), ("Heute", "today", due_today),
                          ("Diese Woche", "", week), ("Später", "", later), ("Ohne Datum", "", nodate)],
@@ -330,11 +375,23 @@ def toggle_task(request: Request, task_id: int):
     if (redir := guard(request)):
         return redir
     with db.connect() as conn:
-        row = conn.execute("SELECT status FROM tasks WHERE id = ?", (task_id,)).fetchone()
+        row = conn.execute("SELECT * FROM tasks WHERE id = ?", (task_id,)).fetchone()
         if row:
             done = row["status"] != "erledigt"
-            conn.execute("UPDATE tasks SET status = ?, done_at = ? WHERE id = ?",
-                         ("erledigt" if done else "offen", now_iso() if done else None, task_id))
+            if done and row["recur_unit"] and row["recur_n"]:
+                # wiederkehrend: abhaken plant direkt den nächsten Termin
+                start = date.today()
+                if row["due"]:
+                    try:
+                        start = max(start, date.fromisoformat(row["due"][:10]))
+                    except ValueError:
+                        pass
+                nxt = advance_recur(start, row["recur_unit"], row["recur_n"]).isoformat()
+                conn.execute("UPDATE tasks SET due = ?, last_done = ?, done_at = ? WHERE id = ?",
+                             (nxt, now_iso(), now_iso(), task_id))
+            else:
+                conn.execute("UPDATE tasks SET status = ?, done_at = ? WHERE id = ?",
+                             ("erledigt" if done else "offen", now_iso() if done else None, task_id))
             conn.commit()
     return RedirectResponse(request.headers.get("referer", "/"), status_code=303)
 
@@ -415,7 +472,8 @@ def project_page(request: Request, project_id: int):
 
 
 @app.post("/projekt/{project_id}/task")
-def project_task(request: Request, project_id: int, title: str = Form(""), due: str = Form("")):
+def project_task(request: Request, project_id: int, title: str = Form(""), due: str = Form(""),
+                 interval: str = Form("")):
     if (redir := guard(request)):
         return redir
     if not project_exists(project_id):
@@ -423,9 +481,18 @@ def project_task(request: Request, project_id: int, title: str = Form(""), due: 
     text, _, quick_due = parse_quick(title.strip())
     if not text:
         return RedirectResponse(f"/projekt/{project_id}", status_code=303)
+    unit, n = None, None
+    if interval:
+        import re as _re
+
+        m2 = _re.fullmatch(r"(\d+)([dwmy])", interval)
+        if m2:
+            n = int(m2.group(1))
+            unit = {"d": "day", "w": "week", "m": "month", "y": "year"}[m2.group(2)]
     with db.connect() as conn:
-        conn.execute("INSERT INTO tasks(project_id, title, due, created_at) VALUES(?,?,?,?)",
-                     (project_id, text, due or quick_due, now_iso()))
+        conn.execute("INSERT INTO tasks(project_id, title, due, created_at, recur_unit, recur_n) "
+                     "VALUES(?,?,?,?,?,?)",
+                     (project_id, text, due or quick_due, now_iso(), unit, n))
         conn.commit()
     return RedirectResponse(f"/projekt/{project_id}", status_code=303)
 
@@ -548,13 +615,17 @@ def routines_page(request: Request):
         rows = []
         for r in conn.execute(
                 "SELECT p.*, "
-                "(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.status='erledigt') AS done_steps, "
+                "(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.status = 'offen' "
+                "   AND (t.due IS NULL OR t.due <= ?)) AS due_count, "
                 "(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id) AS steps, "
-                "(SELECT COUNT(*) FROM routine_runs rr WHERE rr.project_id = p.id) AS runs "
+                "(SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.status = 'erledigt') AS done_steps, "
+                "(SELECT COUNT(*) FROM routine_runs rr WHERE rr.project_id = p.id) AS runs, "
+                "(SELECT MIN(t.due) FROM tasks t WHERE t.project_id = p.id AND t.status = 'offen' "
+                "   AND t.due IS NOT NULL) AS next_due "
                 "FROM projects p WHERE p.kind = 'routine' AND p.archived_at IS NULL "
-                "ORDER BY p.name COLLATE NOCASE"):
+                "ORDER BY p.name COLLATE NOCASE", (today,)):
             d = dict(r)
-            d["due_today"] = bool(d["next_run"] and d["next_run"] <= today)
+            d["due_today"] = bool(d["due_count"]) or bool(d["next_run"] and d["next_run"] <= today)
             rows.append(d)
     return templates.TemplateResponse(request, "routinen.html", ctx(request, rows=rows))
 

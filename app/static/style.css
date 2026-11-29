@@ -270,3 +270,5 @@ code{font:12.5px/1.4 var(--mono);background:#eeeae1;padding:2px 5px;border-radiu
 
 .morelink{display:block;padding:10px 14px;font-size:13px;color:var(--muted);text-decoration:none;border-top:1px solid var(--line-soft);background:#fbf9f4}
 .morelink:hover{color:var(--accent)}
+
+.recur{font-family:var(--mono);font-size:11.5px;color:#8a8478}

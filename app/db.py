@@ -28,6 +28,9 @@ MIGRATIONS = [
     ("projects", "time", "TEXT"),
     ("projects", "next_run", "TEXT"),
     ("projects", "last_done", "TEXT"),
+    ("tasks", "recur_unit", "TEXT"),
+    ("tasks", "recur_n", "INTEGER"),
+    ("tasks", "last_done", "TEXT"),
 ]
 
 

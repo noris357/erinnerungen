@@ -19,11 +19,15 @@
 </div>
 
 <div class="dmeta">
-  {% if p.kind == 'routine' %}
+  {% if p.kind == 'routine' and p.cadence %}
     <span>Takt <b>{{ routine_label(p.cadence, p.weekday, p.time) }}</b></span>
     <span>Nächster Lauf <b>{{ fmt_due(p.next_run) }}</b></span>
     {% if p.last_done %}<span>Zuletzt <b>{{ p.last_done[:10] }}</b></span>{% endif %}
     <span>Schritte <b>{{ steps_open }} offen</b></span>
+  {% elif p.kind == 'routine' %}
+    <span>Punkte <b>{{ tasks|length }}</b></span>
+    <span>Offen <b>{{ steps_open }}</b></span>
+    {% if p.area %}<span>Bereich <b>{{ p.area }}</b></span>{% endif %}
   {% else %}
     <span>Status <b>{{ p.status }}</b></span>
     {% if p.area %}<span>Bereich <b>{{ p.area }}</b></span>{% endif %}
@@ -32,7 +36,7 @@
   {% endif %}
 </div>
 
-{% if p.kind == 'routine' %}
+{% if p.kind == 'routine' and p.cadence %}
 <div class="rbar">
   <form method="post" action="/routine/{{ p.id }}/complete">
     <button class="btn primary" type="submit">Lauf abschließen</button>
@@ -49,10 +53,24 @@
 <div class="dgrid">
   <div class="col">
     <section class="group">
-      <div class="group-head"><h2>{% if p.kind == 'routine' %}Schritte{% else %}Aufgaben{% endif %}</h2><span class="n">{{ open_count }} offen</span></div>
+      <div class="group-head"><h2>{% if p.kind == 'routine' %}Punkte{% else %}Aufgaben{% endif %}</h2><span class="n">{{ open_count }} offen</span></div>
       <form class="quickadd small" method="post" action="/projekt/{{ p.id }}/task">
-        <input name="title" placeholder="{% if p.kind == 'routine' %}Neuer Schritt{% elif p.kind == 'liste' %}Neuer Eintrag{% else %}Neue Aufgabe — !morgen setzt die Frist{% endif %}" autocomplete="off">
+        <input name="title" placeholder="{% if p.kind == 'routine' %}Neuer Punkt{% elif p.kind == 'liste' %}Neuer Eintrag{% else %}Neue Aufgabe — !morgen setzt die Frist{% endif %}" autocomplete="off">
         <input name="due" type="date" class="dateinput">
+        {% if p.kind == 'routine' %}
+        <select name="interval" class="dateinput" aria-label="Wiederholung">
+          <option value="">einmalig</option>
+          <option value="1d">täglich</option>
+          <option value="2d">alle 2 Tage</option>
+          <option value="5d">alle 5 Tage</option>
+          <option value="8d">alle 8 Tage</option>
+          <option value="1w">wöchentlich</option>
+          <option value="2w">alle 2 Wochen</option>
+          <option value="1m">monatlich</option>
+          <option value="3m">alle 3 Monate</option>
+          <option value="1y">jährlich</option>
+        </select>
+        {% endif %}
         <button type="submit" class="add" aria-label="Anlegen">+</button>
       </form>
       <div class="list">
@@ -61,7 +79,12 @@
           <button class="box" type="submit" aria-label="Erledigt umschalten"></button>
           <div>
             <div class="title">{{ t.title }}</div>
-            {% if t.due %}<div class="meta"><span class="due {{ due_class(t.due, t.status) }}">{{ fmt_due(t.due) }}</span></div>{% endif %}
+            {% if t.due or t.recur_unit %}
+            <div class="meta">
+              {% if t.due %}<span class="due {{ due_class(t.due, t.status) }}">{{ fmt_due(t.due) }}</span>{% endif %}
+              {% if t.recur_unit %}<span class="recur">{{ recur_label(t.recur_unit, t.recur_n) }}</span>{% endif %}
+            </div>
+            {% endif %}
           </div>
           <span class="prio {{ t.prio }}"></span>
         </form>
@@ -132,9 +155,12 @@
       <div class="panel-box tight">
         <div class="kv"><span>Status</span><b>{{ p.status }}</b></div>
         <div class="kv"><span>Bereich</span><b>{{ p.area or '—' }}</b></div>
-        {% if p.kind == 'routine' %}
+        {% if p.kind == 'routine' and p.cadence %}
         <div class="kv"><span>Takt</span><b>{{ routine_label(p.cadence, p.weekday, p.time) }}</b></div>
         <div class="kv"><span>Nächster Lauf</span><b>{{ fmt_due(p.next_run) or '—' }}</b></div>
+        {% elif p.kind == 'routine' %}
+        <div class="kv"><span>Punkte</span><b>{{ tasks|length }}</b></div>
+        <div class="kv"><span>Offen</span><b>{{ open_count }}</b></div>
         {% else %}
         <div class="kv"><span>Frist</span><b>{{ fmt_due(p.due) or '—' }}</b></div>
         {% endif %}
