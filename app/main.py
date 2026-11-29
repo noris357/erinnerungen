@@ -17,6 +17,7 @@ from .icons import COLORS, ICON_NAMES, ICONS
 
 BASE = Path(__file__).resolve().parent
 SECURE_COOKIE = os.environ.get("APP_SECURE_COOKIE", "1") == "1"
+AUTH_ENABLED = os.environ.get("APP_AUTH", "0") == "1"
 WEEKDAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
 
 app = FastAPI(title="Erinnerungen", docs_url=None, redoc_url=None, openapi_url=None)
@@ -97,6 +98,11 @@ def parse_quick(text: str) -> tuple[str, str | None, str | None]:
     return " ".join(words).strip(), project, due
 
 
+def project_exists(pid: int) -> bool:
+    with db.connect() as conn:
+        return conn.execute("SELECT 1 FROM projects WHERE id = ?", (pid,)).fetchone() is not None
+
+
 def ctx(request: Request, **kw) -> dict:
     with db.connect() as conn:
         projects = [dict(r) for r in conn.execute(
@@ -111,6 +117,7 @@ def ctx(request: Request, **kw) -> dict:
         "fmt_due": fmt_due,
         "due_class": due_class,
         "today_label": datetime.now().strftime("%d.%m.%Y"),
+        "auth_enabled": AUTH_ENABLED,
     }
     base.update(kw)
     return base
@@ -121,6 +128,8 @@ def logged_in(request: Request) -> bool:
 
 
 def guard(request: Request) -> RedirectResponse | None:
+    if not AUTH_ENABLED:
+        return None
     if not auth.has_user():
         return RedirectResponse("/setup", status_code=303)
     if not logged_in(request):
@@ -148,6 +157,8 @@ def healthz():
 
 @app.get("/setup", response_class=HTMLResponse)
 def setup_page(request: Request, token: str = ""):
+    if not AUTH_ENABLED:
+        return RedirectResponse("/", status_code=303)
     if auth.has_user():
         return RedirectResponse("/", status_code=303)
     expected = auth.setup_token() or ""
@@ -178,6 +189,8 @@ def setup_submit(request: Request, token: str = Form(""), password: str = Form("
 
 @app.get("/login", response_class=HTMLResponse)
 def login_page(request: Request, next: str = "/"):
+    if not AUTH_ENABLED:
+        return RedirectResponse("/", status_code=303)
     if not auth.has_user():
         return RedirectResponse("/setup", status_code=303)
     if logged_in(request):
@@ -330,6 +343,8 @@ def project_page(request: Request, project_id: int):
 def project_task(request: Request, project_id: int, title: str = Form(""), due: str = Form("")):
     if (redir := guard(request)):
         return redir
+    if not project_exists(project_id):
+        return RedirectResponse("/projekte", status_code=303)
     text, _, quick_due = parse_quick(title.strip())
     if not text:
         return RedirectResponse(f"/projekt/{project_id}", status_code=303)
@@ -344,6 +359,8 @@ def project_task(request: Request, project_id: int, title: str = Form(""), due: 
 def project_note(request: Request, project_id: int, title: str = Form(""), body: str = Form("")):
     if (redir := guard(request)):
         return redir
+    if not project_exists(project_id):
+        return RedirectResponse("/projekte", status_code=303)
     if body.strip():
         with db.connect() as conn:
             conn.execute("INSERT INTO notes(project_id, title, body, created_at) VALUES(?,?,?,?)",
@@ -356,6 +373,8 @@ def project_note(request: Request, project_id: int, title: str = Form(""), body:
 def project_link(request: Request, project_id: int, name: str = Form(""), url: str = Form("")):
     if (redir := guard(request)):
         return redir
+    if not project_exists(project_id):
+        return RedirectResponse("/projekte", status_code=303)
     url = url.strip()
     if url:
         with db.connect() as conn:
@@ -369,6 +388,8 @@ def project_link(request: Request, project_id: int, name: str = Form(""), url: s
 async def project_file(request: Request, project_id: int, upload: UploadFile = File(...)):
     if (redir := guard(request)):
         return redir
+    if not project_exists(project_id):
+        return RedirectResponse("/projekte", status_code=303)
     dest_dir = db.DATA / "assets" / str(project_id)
     dest_dir.mkdir(parents=True, exist_ok=True)
     safe = re.sub(r"[^\w.\-() ]+", "_", upload.filename or "datei")

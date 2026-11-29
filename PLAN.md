@@ -12,7 +12,9 @@ Browser-App für Projekte und To-dos, Erinnerungen, automatisch befüllt aus
 Gmail. Selbst gehostet auf diesem Hetzner-Server, Code im eigenen GitHub-Repo.
 
 Festgelegt:
-- **Zugang:** nur du (ein Benutzerkonto), kein Mehrbenutzer-Modell.
+- **Zugang:** kein Login. Die App ist offen im Netz (Entscheidung vom 29.11.),
+  Absicherung nur über TLS und `X-Robots-Tag: noindex`. Login bleibt als
+  Schalter im Code (`APP_AUTH=1`), ist aber aus.
 - **Domain:** keine vorhanden, **kein Konto-Dienst** (kein Tailscale) →
   öffentlich über `5-222-47-5.sslip.io` mit Caddy + Let's Encrypt, Passwort-Login.
 - **Mail:** Vorschläge, die du bestätigst. Kein Autopilot.
@@ -124,8 +126,9 @@ iCloud-CalDAV zickig ist.
 
 - **RAM** ist der Engpass: App ~90 MB, Hermes ~480 MB → passt, aber nichts
   Schweres daneben.
-- **Öffentlich erreichbar:** ohne Tailscale steht die App im Netz — Login,
-  starkes Passwort und aktuelles Caddy sind Pflicht. Optional TOTP.
+- **Offener Zugang:** Wer die URL kennt oder errät, kann alles lesen und
+  ändern. Bewusste Entscheidung; Rückweg ist `APP_AUTH=1` plus Setup-Link.
+  Backups sind deshalb wichtiger als bei einer geschützten App.
 - **sslip.io** ist ein fremder DNS-Dienst: fällt er aus, greift der Rückfall
   auf `tls internal` (Zertifikatswarnung) oder der Zugriff per IP.
 - **Mail-Erkennung** wird nie 100 % → Vorschlags-Prinzip, Fehlgriff = ein Klick.

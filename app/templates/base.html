@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Erinnerungen{% endblock %}</title>
-<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/style.css?v=2">
 </head>
 <body>
 {% if not bare %}
@@ -24,9 +24,11 @@
       {% endfor %}
       {% if not projects %}<span class="empty-mini">Noch keine Projekte</span>{% endif %}
     </div>
+    {% if auth_enabled %}
     <form method="post" action="/logout" class="logout">
       <button type="submit">Abmelden</button>
     </form>
+    {% endif %}
   </aside>
   <main>{% block content %}{% endblock %}</main>
 </div>

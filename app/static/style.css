@@ -158,8 +158,8 @@ form.task.done .title{color:#a9a294;text-decoration:line-through}
 .filerow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line-soft);text-decoration:none;color:var(--ink)}
 .filerow:first-child{border-top:0}
 .filerow:hover .fname{color:var(--accent)}
-.fname{font-size:13.5px;font-weight:500;word-break:break-word}
-.fmeta{font:11px/1.2 var(--mono);color:var(--muted);margin-top:2px}
+.fname{display:block;font-size:13.5px;font-weight:500;word-break:break-word}
+.fmeta{display:block;font:11px/1.2 var(--mono);color:var(--muted);margin-top:2px}
 .ficon{width:26px;height:26px;border-radius:6px;background:#f1ede3;display:grid;place-items:center;font:9.5px/1 var(--mono);color:#6c675c;flex:none;text-transform:uppercase}
 .panel-box{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
 .panel-box.tight{padding:4px 14px}

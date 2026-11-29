@@ -9,7 +9,8 @@ Entwurfs-Mockups `entwurf.html` / `entwurf-v2.html`.
 
 ## Eckpunkte
 
-- FastAPI + SQLite + Jinja2, ein Benutzer, öffentlich über Caddy + sslip.io (TLS)
+- FastAPI + SQLite + Jinja2, öffentlich über Caddy + sslip.io (TLS)
+- **Kein Login** (bewusst): `APP_AUTH=0` in der systemd-Unit. Mit `APP_AUTH=1` greift wieder Passwort + Setup-Link.
 - Mail-Vorschläge werden bestätigt, nichts wird automatisch angelegt (Stufe 3, noch nicht gebaut)
 - Läuft auf dem eigenen Hetzner-Server, App bindet nur an 127.0.0.1:8100
 

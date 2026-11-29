@@ -70,7 +70,7 @@
         <a class="filerow" href="/asset/{{ a.id }}">
           <span class="ficon">{{ 'link' if a.kind == 'link' else ('pdf' if a.name.lower().endswith('.pdf') else 'datei') }}</span>
           <span><span class="fname">{{ a.name }}</span>
-            <span class="fmeta">{% if a.kind == 'link' %}Link{% else %}{{ (a.size / 1024)|round|int }} KB{% endif %} · {{ a.created_at[:10] }}</span>
+            <span class="fmeta">{% if a.kind == 'link' %}Link{% elif a.size < 1024 %}{{ a.size }} B{% else %}{{ (a.size / 1024)|round|int }} KB{% endif %} · {{ a.created_at[:10] }}</span>
           </span>
         </a>
         {% endfor %}
