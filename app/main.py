@@ -6,6 +6,7 @@ import re
 import shutil
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import quote
 
 from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
@@ -345,8 +346,8 @@ def today_page(request: Request):
             routines.append(r)
     return templates.TemplateResponse(request, "heute.html", ctx(
         request, groups=[("Überfällig", "over", overdue), ("Heute", "today", due_today),
-                         ("Diese Woche", "", week), ("Später", "", later), ("Ohne Datum", "", nodate)],
-        total=len(rows), routines=routines))
+                         ("Diese Woche", "", week), ("Später", "", later)],
+        total=len(rows) - len(nodate), routines=routines))
 
 
 @app.post("/tasks")
@@ -408,10 +409,32 @@ def projects_page(request: Request, bereich: str = ""):
     if bereich:
         sql += " AND p.area = ?"
         params.append(bereich)
-    sql += " ORDER BY p.name COLLATE NOCASE"
+    sql += " ORDER BY COALESCE(p.rank, 9999), p.name COLLATE NOCASE"
     with db.connect() as conn:
         rows = [dict(r) for r in conn.execute(sql, params)]
+    for pos, row in enumerate(rows, start=1):
+        row["pos"] = pos
     return templates.TemplateResponse(request, "projekte.html", ctx(request, rows=rows, bereich=bereich))
+
+
+@app.post("/projekte/{project_id}/move")
+def move_project(request: Request, project_id: int, direction: str = Form(""), bereich: str = Form("")):
+    if (redir := guard(request)):
+        return redir
+    with db.connect() as conn:
+        ids = [r["id"] for r in conn.execute(
+            "SELECT id FROM projects WHERE kind = 'projekt' AND archived_at IS NULL "
+            "ORDER BY COALESCE(rank, 9999), name COLLATE NOCASE")]
+        if project_id in ids:
+            i = ids.index(project_id)
+            j = i - 1 if direction == "up" else i + 1
+            if 0 <= j < len(ids):
+                ids[i], ids[j] = ids[j], ids[i]
+                for pos, pid in enumerate(ids, start=1):
+                    conn.execute("UPDATE projects SET rank = ? WHERE id = ?", (pos, pid))
+                conn.commit()
+    target = "/projekte" + (f"?bereich={quote(bereich)}" if bereich else "")
+    return RedirectResponse(target, status_code=303)
 
 
 @app.post("/projekte")
@@ -434,12 +457,14 @@ def create_project(request: Request, name: str = Form(""), symbol: str = Form("f
             n += 1
         wd = int(weekday) if weekday.isdigit() and 0 <= int(weekday) <= 6 else None
         next_run = (next_occurrence(cadence, wd).isoformat() if kind == "routine" else None)
+        next_rank = conn.execute(
+            "SELECT COALESCE(MAX(rank), 0) + 1 FROM projects WHERE kind = 'projekt'").fetchone()[0]
         conn.execute(
-            "INSERT INTO projects(name, slug, symbol, color, area, due, created_at, kind, cadence, weekday, time, next_run) "
-            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO projects(name, slug, symbol, color, area, due, created_at, kind, cadence, weekday, time,"
+            " next_run, rank) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (name, slug, symbol if symbol in ICONS else "folder", color, area.strip(), due or None, now_iso(),
              kind, (cadence if kind == "routine" else None), wd if kind == "routine" else None,
-             (time or None) if kind == "routine" else None, next_run))
+             (time or None) if kind == "routine" else None, next_run, next_rank if kind == "projekt" else None))
         conn.commit()
     db.audit("project_create", f"{kind}: {name}")
     target = {"routine": "/routinen", "idee": "/ideen", "liste": "/listen"}.get(kind, "/projekte")

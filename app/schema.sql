@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS projects (
   symbol TEXT NOT NULL DEFAULT 'folder',
   color TEXT NOT NULL DEFAULT '#1e6b57',
   kind TEXT NOT NULL DEFAULT 'projekt',        -- projekt | routine | idee | liste
+  rank INTEGER,                                -- manuelle Priorität (1 = oben)
   status TEXT NOT NULL DEFAULT 'aktiv',
   area TEXT DEFAULT '',
   goal TEXT DEFAULT '',

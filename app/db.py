@@ -23,6 +23,7 @@ def connect() -> sqlite3.Connection:
 # Spalten, die nach dem ersten Deploy dazugekommen sind: (Tabelle, Spalte, DDL)
 MIGRATIONS = [
     ("projects", "kind", "TEXT NOT NULL DEFAULT 'projekt'"),
+    ("projects", "rank", "INTEGER"),
     ("projects", "cadence", "TEXT"),
     ("projects", "weekday", "INTEGER"),
     ("projects", "time", "TEXT"),
