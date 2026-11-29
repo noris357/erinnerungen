@@ -18,7 +18,11 @@
       {% for t in l["items"] %}
       <form method="post" action="/tasks/{{ t.id }}/toggle" class="task {% if t.status == 'erledigt' %}done{% endif %}">
         <button class="box" type="submit" aria-label="Abhaken"></button>
-        <div><div class="title">{{ t.title }}</div></div>
+        <div>
+          <div class="title">{{ t.title }}</div>
+          {% if t.notes %}<div class="tnote">{{ t.notes }}</div>{% endif %}
+          {% if t.due %}<div class="meta"><span class="due {{ due_class(t.due, t.status) }}">{{ fmt_due(t.due) }}</span></div>{% endif %}
+        </div>
         <span class="prio"></span>
       </form>
       {% endfor %}

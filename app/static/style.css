@@ -66,7 +66,7 @@ legend{font-size:12.5px;color:var(--muted);padding:0 0 6px}
 
 .quickadd{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:0 8px 0 12px;margin-bottom:26px}
 .quickadd:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-.quickadd input{border:0;background:transparent;min-height:44px;padding-left:0}
+.quickadd input{border:0;background:transparent;min-height:44px;padding-left:0;width:auto;min-width:0}
 .quickadd input:focus{box-shadow:none}
 .quickadd input.dateinput{border-left:1px solid var(--line-soft);max-width:150px;padding-left:10px;font-family:var(--mono);font-size:12.5px}
 .quickadd.small{margin-bottom:10px}
@@ -246,7 +246,7 @@ code{font:12.5px/1.4 var(--mono);background:#eeeae1;padding:2px 5px;border-radiu
 .imeta{font:11px/1.3 var(--mono);color:#a9a294;margin-top:3px}
 .idea .btn{white-space:nowrap}
 
-.lists{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;align-items:start}
+.lists{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px;align-items:start}
 .lcard{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
 .ltop{display:flex;align-items:center;gap:9px;margin-bottom:10px}
 .lname{font-weight:560}
@@ -274,3 +274,7 @@ code{font:12.5px/1.4 var(--mono);background:#eeeae1;padding:2px 5px;border-radiu
 .recur{font-family:var(--mono);font-size:11.5px;color:#8a8478}
 
 .tnote{font-size:12.5px;color:#8a8478;margin-top:2px;text-wrap:pretty;max-width:62ch}
+
+/* Eingabefeld soll den Platz füllen, Button rechts */
+.quickadd input{flex:1 1 0%;width:auto;min-width:0}
+.quickadd .add{flex:none;margin-left:auto}
