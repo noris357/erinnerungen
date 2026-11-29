@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import quote
 
-from fastapi import FastAPI, File, Form, Request, UploadFile
+from fastapi import HTTPException, FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -369,6 +369,96 @@ def create_task(request: Request, title: str = Form(""), project_id: str = Form(
         conn.commit()
     db.audit("task_create", text)
     return RedirectResponse(request.headers.get("referer", "/"), status_code=303)
+
+
+def _back(request: Request, fallback: str = "/") -> RedirectResponse:
+    ref = request.headers.get("referer") or ""
+    host = request.headers.get("host") or ""
+    if ref and host and host in ref:
+        return RedirectResponse(ref, status_code=303)
+    return RedirectResponse(fallback, status_code=303)
+
+
+RECUR_OPTIONS = [
+    ("kein Intervall", "none"),
+    ("täglich", "day:1"),
+    ("alle 2 Tage", "day:2"),
+    ("alle 3 Tage", "day:3"),
+    ("alle 5 Tage", "day:5"),
+    ("alle 8 Tage", "day:8"),
+    ("wöchentlich", "week:1"),
+    ("alle 2 Wochen", "week:2"),
+    ("monatlich", "month:1"),
+    ("alle 3 Monate", "month:3"),
+    ("halbjährlich", "month:6"),
+    ("jährlich", "year:1"),
+]
+templates.env.globals["RECUR_OPTIONS"] = RECUR_OPTIONS
+
+
+@app.post("/tasks/{task_id}/due")
+def task_set_due(request: Request, task_id: int, due: str = Form("")):
+    """Datum einer Aufgabe setzen oder löschen (leeres Feld = kein Datum)."""
+    if (redir := guard(request)):
+        return redir
+    value = due.strip() or None
+    with db.connect() as conn:
+        row = conn.execute("SELECT project_id, title FROM tasks WHERE id = ?", (task_id,)).fetchone()
+        if row is None:
+            raise HTTPException(404)
+        conn.execute("UPDATE tasks SET due = ? WHERE id = ?", (value, task_id))
+        conn.commit()
+    db.audit("task.due", f"{row['title']} -> {value or 'ohne Datum'}")
+    return _back(request, f"/projekt/{row['project_id']}")
+
+
+@app.post("/tasks/{task_id}/recur")
+def task_set_recur(request: Request, task_id: int, recur: str = Form("")):
+    """Intervall einer Aufgabe setzen (nur Routine-Punkte)."""
+    if (redir := guard(request)):
+        return redir
+    unit, n = None, None
+    raw = (recur or "").strip()
+    if raw and raw != "none" and ":" in raw:
+        u, _, num = raw.partition(":")
+        if u in {"day", "week", "month", "year"} and num.isdigit() and int(num) > 0:
+            unit, n = u, int(num)
+    with db.connect() as conn:
+        row = conn.execute("SELECT project_id, title FROM tasks WHERE id = ?", (task_id,)).fetchone()
+        if row is None:
+            raise HTTPException(404)
+        conn.execute("UPDATE tasks SET recur_unit = ?, recur_n = ? WHERE id = ?", (unit, n, task_id))
+        conn.commit()
+    db.audit("task.recur", f"{row['title']} -> {unit or 'ohne Intervall'}:{n or ''}")
+    return _back(request, f"/projekt/{row['project_id']}")
+
+
+@app.post("/projekt/{project_id}/frist")
+def project_set_due(request: Request, project_id: int, due: str = Form("")):
+    """Frist eines Projekts setzen oder entfernen."""
+    if (redir := guard(request)):
+        return redir
+    value = due.strip() or None
+    with db.connect() as conn:
+        if conn.execute("SELECT 1 FROM projects WHERE id = ?", (project_id,)).fetchone() is None:
+            raise HTTPException(404)
+        conn.execute("UPDATE projects SET due = ? WHERE id = ?", (value, project_id))
+        conn.commit()
+    return _back(request, f"/projekt/{project_id}")
+
+
+@app.post("/routine/{project_id}/naechster")
+def routine_set_next(request: Request, project_id: int, next_run: str = Form("")):
+    """Nächsten Lauf einer Routine von Hand verschieben."""
+    if (redir := guard(request)):
+        return redir
+    value = next_run.strip() or None
+    with db.connect() as conn:
+        if conn.execute("SELECT 1 FROM projects WHERE id = ?", (project_id,)).fetchone() is None:
+            raise HTTPException(404)
+        conn.execute("UPDATE projects SET next_run = ? WHERE id = ?", (value, project_id))
+        conn.commit()
+    return _back(request, f"/projekt/{project_id}")
 
 
 @app.post("/tasks/{task_id}/toggle")

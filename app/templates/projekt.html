@@ -21,7 +21,12 @@
 <div class="dmeta">
   {% if p.kind == 'routine' and p.cadence %}
     <span>Takt <b>{{ routine_label(p.cadence, p.weekday, p.time) }}</b></span>
-    <span>Nächster Lauf <b>{{ fmt_due(p.next_run) }}</b></span>
+    <form method="post" action="/routine/{{ p.id }}/naechster" class="dmeta-edit">
+      <label>Nächster Lauf
+        <input type="date" name="next_run" value="{{ p.next_run or '' }}"
+               title="{{ fmt_due(p.next_run) or 'kein Termin' }}" onchange="this.form.submit()">
+      </label>
+    </form>
     {% if p.last_done %}<span>Zuletzt <b>{{ p.last_done[:10] }}</b></span>{% endif %}
     <span>Schritte <b>{{ steps_open }} offen</b></span>
   {% elif p.kind == 'routine' %}
@@ -31,7 +36,12 @@
   {% else %}
     <span>Status <b>{{ p.status }}</b></span>
     {% if p.area %}<span>Bereich <b>{{ p.area }}</b></span>{% endif %}
-    {% if p.due %}<span>Frist <b>{{ fmt_due(p.due) }}</b></span>{% endif %}
+    <form method="post" action="/projekt/{{ p.id }}/frist" class="dmeta-edit">
+      <label>Frist
+        <input type="date" name="due" value="{{ p.due or '' }}"
+               title="{{ fmt_due(p.due) or 'keine Frist' }}" onchange="this.form.submit()">
+      </label>
+    </form>
     <span>Fortschritt <b>{{ pct }} %</b></span>
   {% endif %}
 </div>
@@ -75,17 +85,27 @@
       </form>
       <div class="list">
         {% for t in tasks_open %}
-        <form method="post" action="/tasks/{{ t.id }}/toggle" class="task {% if t.status == 'erledigt' %}done{% endif %}">
-          <button class="box" type="submit" aria-label="Erledigt umschalten"></button>
+        <form method="post" action="/tasks/{{ t.id }}/due" class="task">
+          <button class="box" type="submit" formaction="/tasks/{{ t.id }}/toggle" aria-label="Erledigt umschalten"></button>
           <div>
             <div class="title">{{ t.title }}</div>
             {% if t.notes %}<div class="tnote">{{ t.notes }}</div>{% endif %}
-            {% if t.due or t.recur_unit %}
             <div class="meta">
-              {% if t.due %}<span class="due {{ due_class(t.due, t.status) }}">{{ fmt_due(t.due) }}</span>{% endif %}
-              {% if t.recur_unit %}<span class="recur">{{ recur_label(t.recur_unit, t.recur_n) }}</span>{% endif %}
+              <input type="date" name="due" class="dueinput {{ due_class(t.due, t.status) }}"
+                     value="{{ t.due or '' }}" title="{{ fmt_due(t.due) or 'Datum setzen' }}"
+                     aria-label="Datum"
+                     onchange="this.form.action='/tasks/{{ t.id }}/due';this.form.submit()">
+              {% if p.kind == 'routine' %}
+              <select name="recur" class="recurpick" aria-label="Intervall"
+                      onchange="this.form.action='/tasks/{{ t.id }}/recur';this.form.submit()">
+                {% for label, val in RECUR_OPTIONS %}
+                <option value="{{ val }}" {% if (t.recur_unit ~ ':' ~ t.recur_n) == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              {% elif t.recur_unit %}
+              <span class="recur">{{ recur_label(t.recur_unit, t.recur_n) }}</span>
+              {% endif %}
             </div>
-            {% endif %}
           </div>
           <span class="prio {{ t.prio }}"></span>
         </form>

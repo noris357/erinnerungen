@@ -16,12 +16,16 @@
     </form>
     <div class="litems">
       {% for t in l["items"] %}
-      <form method="post" action="/tasks/{{ t.id }}/toggle" class="task {% if t.status == 'erledigt' %}done{% endif %}">
-        <button class="box" type="submit" aria-label="Abhaken"></button>
+      <form method="post" action="/tasks/{{ t.id }}/due" class="task {% if t.status == 'erledigt' %}done{% endif %}">
+        <button class="box" type="submit" formaction="/tasks/{{ t.id }}/toggle" aria-label="Abhaken"></button>
         <div>
           <div class="title">{{ t.title }}</div>
           {% if t.notes %}<div class="tnote">{{ t.notes }}</div>{% endif %}
-          {% if t.due %}<div class="meta"><span class="due {{ due_class(t.due, t.status) }}">{{ fmt_due(t.due) }}</span></div>{% endif %}
+          <div class="meta">
+            <input type="date" name="due" class="dueinput {{ due_class(t.due, t.status) }}"
+                   value="{{ t.due or '' }}" title="{{ fmt_due(t.due) or 'Datum setzen' }}"
+                   aria-label="Datum" onchange="this.form.submit()">
+          </div>
         </div>
         <span class="prio"></span>
       </form>

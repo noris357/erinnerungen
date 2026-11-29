@@ -151,7 +151,7 @@ form.task.done .title{color:#a9a294;text-decoration:line-through}
 .dhead{display:flex;gap:14px;align-items:flex-start;margin-bottom:8px}
 .dhead h1{margin:0;font-size:24px}
 .dhead .sub{color:var(--muted);font-size:13.5px;margin-top:3px;padding-left:0}
-.dmeta{display:flex;gap:14px;flex-wrap:wrap;margin:14px 0 24px;font-size:12.5px;color:var(--muted);font-family:var(--mono)}
+.dmeta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:14px 0 24px;font-size:12.5px;color:var(--muted);font-family:var(--mono)}
 .dmeta b{color:var(--ink);font-weight:600}
 .dgrid{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:26px;align-items:start}
 .rail{display:flex;flex-direction:column;gap:22px}
@@ -294,3 +294,26 @@ code{font:12.5px/1.4 var(--mono);background:#eeeae1;padding:2px 5px;border-radiu
 .donebar .n{font:11px/1 var(--mono);color:#a9a294}
 .list.done{background:#fbf9f4}
 .list.done .title{color:#a9a294}
+
+/* Datum direkt in der Aufgabe ändern */
+.dueinput{font:11.5px/1 var(--mono);color:var(--muted);background:transparent;border:1px solid transparent;border-radius:6px;padding:2px 4px;width:112px;cursor:pointer}
+.dueinput:hover{border-color:#ded8c9;background:#fdfbf6}
+.dueinput:focus{outline:none;border-color:var(--accent);background:#fff;cursor:auto}
+.dueinput.over{color:var(--over);font-weight:600}
+.dueinput.today{color:var(--warn);font-weight:600}
+.dueinput::-webkit-calendar-picker-indicator{opacity:.45;cursor:pointer}
+.dueinput:hover::-webkit-calendar-picker-indicator{opacity:.9}
+.dmeta-edit{display:inline}
+.dmeta-edit label{display:inline-flex;flex-direction:row;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);font-family:var(--mono)}
+.dmeta-edit input{font:12px/1 var(--mono);color:var(--ink);background:#fdfbf6;border:1px solid var(--line);border-radius:6px;padding:3px 5px;width:118px}
+.dmeta-edit input:hover{border-color:#cfc7b4}
+
+/* leeres Datumsfeld zeigt nur das Kalendersymbol, bis man es anklickt */
+.dueinput.empty{width:26px;border-color:transparent;padding-left:2px}
+.dueinput.empty::-webkit-datetime-edit{display:none}
+.dueinput.empty:focus,.dueinput.empty:hover{width:118px;border-color:#ded8c9;background:#fdfbf6}
+.dueinput.empty:focus::-webkit-datetime-edit,.dueinput.empty:hover::-webkit-datetime-edit{display:block}
+
+.recurpick{font:11.5px/1.2 var(--mono);color:var(--muted);background:transparent;border:1px solid transparent;border-radius:6px;padding:2px 3px;cursor:pointer;max-width:150px}
+.recurpick:hover{border-color:#ded8c9;background:#fdfbf6}
+.recurpick:focus{outline:none;border-color:var(--accent);background:#fff}

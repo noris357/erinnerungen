@@ -29,13 +29,15 @@
     </div>
     <div class="litems flush">
       {% for t in r.due_tasks %}
-      <form method="post" action="/tasks/{{ t.id }}/toggle" class="task {% if t.status == 'erledigt' %}done{% endif %}">
-        <button class="box" type="submit" aria-label="Abhaken"></button>
+      <form method="post" action="/tasks/{{ t.id }}/due" class="task">
+        <button class="box" type="submit" formaction="/tasks/{{ t.id }}/toggle" aria-label="Abhaken"></button>
         <div>
           <div class="title">{{ t.title }}</div>
           {% if t.notes %}<div class="tnote">{{ t.notes }}</div>{% endif %}
           <div class="meta">
-            {% if t.due %}<span class="due {{ due_class(t.due, t.status) }}">{{ fmt_due(t.due) }}</span>{% endif %}
+            <input type="date" name="due" class="dueinput {{ due_class(t.due, t.status) }}"
+                   value="{{ t.due or '' }}" title="{{ fmt_due(t.due) or 'Datum setzen' }}"
+                   aria-label="Datum" onchange="this.form.submit()">
             {% if t.recur_unit %}<span class="recur">{{ recur_label(t.recur_unit, t.recur_n) }}</span>{% endif %}
           </div>
         </div>
@@ -60,8 +62,8 @@
     <div class="group-head {{ cls }}"><h2>{{ name }}</h2><span class="n">{{ items|length }}</span></div>
     <div class="list">
       {% for t in (items[:5] if name == 'Ohne Datum' else items) %}
-      <form method="post" action="/tasks/{{ t.id }}/toggle" class="task">
-        <button class="box" type="submit" aria-label="Erledigt umschalten"></button>
+      <form method="post" action="/tasks/{{ t.id }}/due" class="task">
+        <button class="box" type="submit" formaction="/tasks/{{ t.id }}/toggle" aria-label="Erledigt umschalten"></button>
         <div>
           <div class="title">{{ t.title }}</div>
           {% if t.notes %}<div class="tnote">{{ t.notes }}</div>{% endif %}
@@ -69,7 +71,9 @@
             {% if t.project_name %}
               <span class="proj">{{ ui.tile({'color': t.project_color, 'symbol': t.project_symbol}) }}{{ t.project_name }}</span>
             {% endif %}
-            {% if t.due %}<span class="due {{ due_class(t.due, t.status) }}">{{ fmt_due(t.due) }}</span>{% endif %}
+            <input type="date" name="due" class="dueinput {{ due_class(t.due, t.status) }}"
+                   value="{{ t.due or '' }}" title="{{ fmt_due(t.due) or 'Datum setzen' }}"
+                   aria-label="Datum" onchange="this.form.submit()">
           </div>
         </div>
         <span class="prio {{ t.prio }}"></span>
