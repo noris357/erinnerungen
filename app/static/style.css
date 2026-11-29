@@ -281,3 +281,4 @@ code{font:12.5px/1.4 var(--mono);background:#eeeae1;padding:2px 5px;border-radiu
 
 .quickadd input[type="date"]{flex:none;width:132px;min-width:132px;padding-left:6px;font-family:var(--mono);font-size:12px}
 .quickadd select{flex:none;width:auto;min-width:132px;padding:6px 8px;font-size:13px;background:#fff}
+
