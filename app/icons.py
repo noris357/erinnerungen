@@ -26,3 +26,14 @@ ICON_NAMES = [
 ]
 
 COLORS = ["#1e6b57", "#a35a2b", "#b23a63", "#4a5a8a", "#7a6a3a", "#5b4a8a", "#2f6f8f", "#8a4a3a"]
+
+COLOR_NAMES = {
+    "#1e6b57": "Grün",
+    "#a35a2b": "Terrakotta",
+    "#b23a63": "Beere",
+    "#4a5a8a": "Indigo",
+    "#7a6a3a": "Oliv",
+    "#5b4a8a": "Violett",
+    "#2f6f8f": "Petrol",
+    "#8a4a3a": "Ziegel",
+}

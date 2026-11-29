@@ -29,7 +29,7 @@
     <label>Frist<input name="due" type="date"></label>
     <label>Farbe
       <select name="color">
-        {% for c in COLORS %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+        {% for c in COLORS %}<option value="{{ c }}">{{ COLOR_NAMES.get(c, c) }}</option>{% endfor %}
       </select>
     </label>
     <fieldset class="icons">

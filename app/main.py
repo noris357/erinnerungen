@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from . import auth, db
-from .icons import COLORS, ICON_NAMES, ICONS
+from .icons import COLOR_NAMES, COLORS, ICON_NAMES, ICONS
 
 BASE = Path(__file__).resolve().parent
 SECURE_COOKIE = os.environ.get("APP_SECURE_COOKIE", "1") == "1"
@@ -114,6 +114,7 @@ def ctx(request: Request, **kw) -> dict:
         "ICONS": ICONS,
         "ICON_NAMES": ICON_NAMES,
         "COLORS": COLORS,
+        "COLOR_NAMES": COLOR_NAMES,
         "fmt_due": fmt_due,
         "due_class": due_class,
         "today_label": datetime.now().strftime("%d.%m.%Y"),
