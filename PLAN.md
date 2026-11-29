@@ -13,9 +13,12 @@ Gmail. Selbst gehostet auf diesem Hetzner-Server, Code im eigenen GitHub-Repo.
 
 Festgelegt:
 - **Zugang:** nur du (ein Benutzerkonto), kein Mehrbenutzer-Modell.
-- **Domain:** keine vorhanden → Zugriff über **Tailscale**, nicht öffentlich.
+- **Domain:** keine vorhanden, **kein Konto-Dienst** (kein Tailscale) →
+  öffentlich über `5-222-47-5.sslip.io` mit Caddy + Let's Encrypt, Passwort-Login.
 - **Mail:** Vorschläge, die du bestätigst. Kein Autopilot.
-- **Repo:** neues, eigenes Repo unter `noris357` (wie `kinoprogramm`), privat.
+- **Erinnerungen:** nur in der App (Heute-Ansicht) + ICS-Feed für den Apple
+  Kalender. **Kein Telegram-Push.**
+- **Repo:** öffentlich unter `noris357/erinnerungen` (wie `kinoprogramm`).
 
 ## 2. Ist-Zustand (gemessen)
 
@@ -36,14 +39,18 @@ Node-Build auf der Kiste, keine zweite Datenbank.
 | Web | FastAPI + Jinja2 + htmx + wenig Vanilla-JS |
 | DB | SQLite (WAL), Backup per `sqlite3 .backup` |
 | Prozess | uvicorn, 1 Worker, systemd `erinnerungen.service`, 127.0.0.1:8100 |
-| Zugang | **Tailscale** auf Server + deinen Geräten, `tailscale serve` für HTTPS |
+| Zugang | Caddy + `5-222-47-5.sslip.io` (Let's Encrypt, ohne Konto), App auf 127.0.0.1:8100 |
 | Jobs | APScheduler im App-Prozess (Mail-Poll, Erinnerungen) |
-| Push | Telegram-Bot der App · dazu ICS-Feed `/calendar.ics` für Apple Kalender |
+| Erinnerung | nur In-App (Heute-Ansicht) + ICS-Feed `/calendar.ics` für Apple Kalender |
 
 Verworfen: React/Next (Build-RAM, Laufzeit), Postgres, Docker, reines SPA.
 
-**Fallback ohne Tailscale:** DuckDNS-Subdomain auf 5.222.47.5 + Caddy mit
-Let's Encrypt. Nur falls du Tailscale nicht willst — mehr Angriffsfläche.
+**Warum sslip.io:** Wildcard-DNS-Dienst, der eine IP in einen Hostnamen
+übersetzt — hier `5-222-47-5.sslip.io` → 5.222.47.5 (geprüft, löst auf).
+Steht auf der Public-Suffix-Liste, deshalb darf Let's Encrypt dafür ein
+Zertifikat ausstellen. Kein Konto, kein Registrar, echte TLS-Verschlüsselung.
+**Fällt der Dienst weg:** Caddy auf `tls internal` umstellen (eigenes
+Zertifikat, Browser-Warnung einmal pro Gerät) — Zugang bleibt bestehen.
 
 ## 4. Datenmodell
 
@@ -83,12 +90,12 @@ App-Prozess — die App bleibt schlank und braucht keinen API-Key.
 
 | Stufe | Inhalt | Aufwand |
 |---|---|---|
-| 0 | Repo, uv-venv, FastAPI-Gerüst, Schema, Login (argon2 + Session), systemd, Tailscale-Serve | ½ Sitzung |
+| 0 | Repo, uv-venv, FastAPI-Gerüst, Schema, Login (argon2 + Session), systemd, Caddy + sslip.io | ½ Sitzung |
 | 1 | Projekte, Aufgaben, Heute-Ansicht, Filter, Suche, Schnell-Eingabe | 1 Sitzung |
-| 2 | Erinnerungs-Job (5 min) + Telegram-Push + ICS-Feed | ½ Sitzung |
+| 2 | Erinnerungs-Job (5 min) + ICS-Feed für Apple Kalender | ½ Sitzung |
 | 3 | Gmail-Sync, Regelfilter, Vorschlags-Inbox, Übernehmen per Klick | 1 Sitzung |
 | 4 | LLM-Extraktion im Hermes-Cron, Whitelist-Regeln, Export JSON/CSV | ½–1 Sitzung |
-| 5 | Feinschliff: Dark Theme, Backup-Cron, `/healthz` + Telegram-Alarm bei Fehler, Doku | ½ Sitzung |
+| 5 | Feinschliff: Dark Theme, Backup-Cron, `/healthz` + Fehler-Log, Doku | ½ Sitzung |
 | 6 | optional: Concept-Board (freie Fläche), Zeitplan/Gantt, iCloud-Kalender-Brücke | je 1–2 Sitzungen |
 
 Reihenfolge: Nutzen früh, Risiko spät. Kalender-Sync bleibt zuletzt, weil
@@ -96,20 +103,24 @@ iCloud-CalDAV zickig ist.
 
 ## 8. Betrieb & Sicherheit
 
-- App bindet nur auf 127.0.0.1; erreichbar ausschließlich im Tailnet. Keine
-  offenen Ports außer 22. Kein Let's-Encrypt-Zwang.
-- Login: ein Konto, argon2, HttpOnly-Session-Cookie, Rate-Limit. Optional TOTP.
+- App bindet nur auf 127.0.0.1:8100; Caddy macht 80/443 auf, TLS per
+  Let's Encrypt für `5-222-47-5.sslip.io`. SSH (22) bleibt der Verwaltungszugang.
+- Login: ein Konto, argon2, HttpOnly-Session-Cookie, Rate-Limit, optional TOTP.
+  Weil die App im offenen Netz steht, ist ein starkes Passwort Pflicht.
 - Interner Token für Hermes → App (`/api/inbox`), nur über localhost.
 - Backup: täglich 03:30 `sqlite3 .backup` nach `/root/backups/erinnerungen`,
   14 Tage Rollierung.
-- Monitoring: `/healthz` + Hermes-Cron, der sich nur bei Fehler meldet.
+- Monitoring: `/healthz` + Logdatei; Fehler schreibe ich in den Hermes-Report,
+  keinen eigenen Alarm-Kanal.
 
 ## 9. Risiken
 
 - **RAM** ist der Engpass: App ~90 MB, Hermes ~480 MB → passt, aber nichts
   Schweres daneben.
-- **Tailscale auf dem Handy** muss einmal eingerichtet werden; ohne das kein
-  Zugriff von unterwegs.
+- **Öffentlich erreichbar:** ohne Tailscale steht die App im Netz — Login,
+  starkes Passwort und aktuelles Caddy sind Pflicht. Optional TOTP.
+- **sslip.io** ist ein fremder DNS-Dienst: fällt er aus, greift der Rückfall
+  auf `tls internal` (Zertifikatswarnung) oder der Zugriff per IP.
 - **Mail-Erkennung** wird nie 100 % → Vorschlags-Prinzip, Fehlgriff = ein Klick.
 - **Backups auf derselben Maschine sind kein Backup** — Offsite optional in Stufe 5.
 - **Siri** schreibt weiter in Apple Reminders; Brücke per Kurzbefehl wäre ein

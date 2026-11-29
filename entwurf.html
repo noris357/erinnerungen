@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Erinnerungen — Entwurf</title>
+<style>
+  :root{
+    --bg:#f5f3ee; --panel:#fffefb; --ink:#1b1a17; --muted:#6c675c;
+    --line:#e2ddd1; --line-soft:#efeae0;
+    --accent:#1e6b57; --accent-soft:#e3efe9;
+    --over:#a32b22; --over-soft:#f7e6e3;
+    --warn:#8a5a00; --warn-soft:#f8efdc;
+    --radius:10px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:var(--font); font-size:15px; line-height:1.45;
+    -webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums;
+  }
+  .app{display:grid; grid-template-columns:236px 1fr; min-height:100vh}
+
+  /* ---------- Sidebar ---------- */
+  aside{
+    border-right:1px solid var(--line);
+    padding:22px 14px; display:flex; flex-direction:column; gap:26px;
+    position:sticky; top:0; height:100vh;
+  }
+  .brand{display:flex; align-items:center; gap:9px; padding:0 8px}
+  .brand-mark{
+    width:22px;height:22px;border-radius:6px;background:var(--accent);
+    display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700;
+  }
+  .brand-name{font-weight:640; letter-spacing:-.01em}
+  nav{display:flex; flex-direction:column; gap:2px}
+  nav button{
+    all:unset; cursor:pointer; display:flex; align-items:center; justify-content:space-between;
+    gap:8px; padding:8px 10px; border-radius:8px; color:var(--muted); font-weight:520;
+    min-height:38px;
+  }
+  nav button:hover{background:#eeeae1; color:var(--ink)}
+  nav button[aria-current="true"]{background:var(--accent-soft); color:var(--accent); font-weight:620}
+  nav .count{font:11px/1 var(--mono); color:var(--muted); background:#eeeae1; padding:3px 6px; border-radius:20px}
+  nav button[aria-current="true"] .count{background:#fff; color:var(--accent)}
+  .projects-mini{margin-top:auto; padding:0 8px; display:flex; flex-direction:column; gap:7px}
+  .projects-mini h2{font-size:11px; text-transform:uppercase; letter-spacing:.09em; color:var(--muted); margin:0 0 2px; font-weight:600}
+  .projects-mini a{
+    text-decoration:none; color:var(--muted); font-size:13.5px; display:flex; align-items:center; gap:7px;
+  }
+  .projects-mini a:hover{color:var(--ink)}
+  .dot{width:7px;height:7px;border-radius:50%;flex:none}
+
+  /* ---------- Main ---------- */
+  main{padding:26px clamp(18px,4vw,46px) 80px; max-width:920px}
+  header.page{display:flex; align-items:baseline; justify-content:space-between; gap:16px; margin-bottom:18px}
+  .date{font:12px/1 var(--mono); text-transform:uppercase; letter-spacing:.08em; color:var(--muted)}
+  h1{margin:6px 0 0; font-size:25px; letter-spacing:-.022em; font-weight:640}
+  .ghost{
+    all:unset; cursor:pointer; border:1px solid var(--line); background:var(--panel);
+    padding:8px 12px; border-radius:8px; font-size:13.5px; color:var(--muted); min-height:38px;
+    display:inline-flex; align-items:center; gap:6px;
+  }
+  .ghost:hover{border-color:#cfc8b8; color:var(--ink)}
+
+  /* Quick add */
+  .quickadd{
+    display:flex; align-items:center; gap:10px; background:var(--panel);
+    border:1px solid var(--line); border-radius:var(--radius); padding:0 12px; margin-bottom:26px;
+    box-shadow:0 1px 0 rgba(27,26,23,.03);
+  }
+  .quickadd:focus-within{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft)}
+  .quickadd input{
+    all:unset; flex:1; padding:13px 0; font-size:15px; color:var(--ink);
+  }
+  .quickadd input::placeholder{color:#a9a294}
+  .kbd{font:11px/1 var(--mono); color:var(--muted); border:1px solid var(--line); border-bottom-width:2px; border-radius:5px; padding:3px 5px}
+
+  /* Groups */
+  section.group{margin-bottom:26px}
+  .group-head{display:flex; align-items:center; gap:9px; margin-bottom:8px; padding-left:2px}
+  .group-head h2{font-size:12px; text-transform:uppercase; letter-spacing:.09em; margin:0; font-weight:640}
+  .group-head .n{font:11px/1 var(--mono); color:var(--muted)}
+  .group-head.over h2{color:var(--over)}
+  .group-head.today h2{color:var(--warn)}
+
+  .list{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden}
+  .task{display:grid; grid-template-columns:24px 1fr auto; gap:12px; align-items:start; padding:12px 14px; border-top:1px solid var(--line-soft); cursor:pointer}
+  .task:first-child{border-top:0}
+  .task:hover{background:#faf8f3}
+  .box{
+    width:17px;height:17px;border:1.5px solid #c6bfae;border-radius:5px;margin-top:1px;
+    display:grid;place-items:center; flex:none; transition:background .12s,border-color .12s;
+  }
+  .task.done .box{background:var(--accent); border-color:var(--accent)}
+  .task.done .box::after{content:""; width:8px;height:4px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translate(1px,-1px)}
+  .task.done .title{color:#a9a294; text-decoration:line-through}
+  .title{font-weight:500; text-wrap:pretty}
+  .meta{display:flex; align-items:center; gap:9px; margin-top:3px; font-size:12.5px; color:var(--muted)}
+  .proj{display:inline-flex; align-items:center; gap:6px}
+  .due{font-family:var(--mono); font-size:11.5px}
+  .due.over{color:var(--over); font-weight:600}
+  .due.today{color:var(--warn); font-weight:600}
+  .prio{width:6px;height:6px;border-radius:50%;background:#c6bfae; margin-top:7px}
+  .prio.hi{background:var(--over)}
+  .prio.mid{background:#c98a1e}
+
+  /* Inbox */
+  .sugg{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:14px; margin-bottom:10px}
+  .sugg-top{display:flex; justify-content:space-between; gap:14px; align-items:baseline}
+  .from{font:11.5px/1 var(--mono); color:var(--muted); text-transform:lowercase}
+  .when{font:11px/1 var(--mono); color:#a9a294; white-space:nowrap}
+  .subject{font-weight:560; margin:6px 0 3px; text-wrap:pretty}
+  .snip{font-size:13px; color:var(--muted); margin:0 0 12px; text-wrap:pretty}
+  .extract{
+    display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;
+  }
+  .pill{font:11.5px/1 var(--mono); background:#f1ede3; color:#4c4838; padding:5px 8px; border-radius:6px}
+  .pill.accent{background:var(--accent-soft); color:var(--accent)}
+  .actions{display:flex; gap:8px}
+  .btn{
+    all:unset; cursor:pointer; padding:9px 14px; border-radius:8px; font-size:13.5px; font-weight:540; line-height:1.15; min-height:38px; display:inline-flex; align-items:center;
+  }
+  .btn.primary{background:var(--accent); color:#fff}
+  .btn.primary:hover{background:#175446}
+  .btn.quiet{color:var(--muted); border:1px solid var(--line)}
+  .btn.quiet:hover{border-color:#cfc8b8; color:var(--ink)}
+
+  /* Projects */
+  .plist{display:flex; flex-direction:column; gap:8px}
+  .prow{
+    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+    padding:14px 16px; display:grid; grid-template-columns:1fr 132px 74px; gap:16px; align-items:center;
+  }
+  .prow .pname{display:flex; align-items:center; gap:9px; font-weight:560}
+  .prow .sub{font-size:12.5px; color:var(--muted); margin-top:2px; padding-left:16px}
+  .bar{height:6px; border-radius:20px; background:#ece8dd; overflow:hidden}
+  .bar i{display:block; height:100%; background:var(--accent); border-radius:20px}
+  .pcount{font:12px/1.3 var(--mono); color:var(--muted); text-align:right}
+  .pcount b{display:block; font-size:15px; color:var(--ink)}
+
+  footer.note{
+    margin-top:34px; padding-top:14px; border-top:1px solid var(--line);
+    font-size:12.5px; color:var(--muted); max-width:560px; text-wrap:pretty;
+  }
+
+  @media (max-width:720px){
+    .app{grid-template-columns:1fr}
+    aside{position:static; height:auto; border-right:0; border-bottom:1px solid var(--line); padding:14px 12px; gap:14px; flex-direction:row; align-items:center; overflow-x:auto}
+    .brand{flex:none} .brand-name{display:none}
+    nav{flex-direction:row; gap:4px}
+    nav button{white-space:nowrap; min-height:40px}
+    .projects-mini{display:none}
+    main{padding:18px 14px 60px}
+    h1{font-size:21px}
+    .prow{grid-template-columns:1fr; gap:8px}
+    .pcount{text-align:left}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand">
+      <span class="brand-mark">E</span><span class="brand-name">Erinnerungen</span>
+    </div>
+    <nav id="nav">
+      <button data-view="today" aria-current="true">Heute <span class="count">7</span></button>
+      <button data-view="inbox">Eingang <span class="count">3</span></button>
+      <button data-view="projects">Projekte <span class="count">5</span></button>
+      <button data-view="all">Alle Aufgaben</button>
+    </nav>
+    <div class="projects-mini">
+      <h2>Projekte</h2>
+      <a href="#"><span class="dot" style="background:#1e6b57"></span>Kinoprogramm</a>
+      <a href="#"><span class="dot" style="background:#a35a2b"></span>Adventskalender 2026</a>
+      <a href="#"><span class="dot" style="background:#b23a63"></span>Etsy Shop</a>
+      <a href="#"><span class="dot" style="background:#4a5a8a"></span>Buchhaltung</a>
+      <a href="#"><span class="dot" style="background:#7a6a3a"></span>Server</a>
+    </div>
+  </aside>
+
+  <main>
+    <!-- ============ HEUTE ============ -->
+    <div data-panel="today">
+      <header class="page">
+        <div>
+          <div class="date">Sonntag, 29. November</div>
+          <h1>Heute</h1>
+        </div>
+        <button class="ghost">Wochenrückblick</button>
+      </header>
+
+      <div class="quickadd">
+        <input placeholder="Neue Aufgabe — #projekt !morgen" aria-label="Neue Aufgabe">
+        <span class="kbd">N</span>
+      </div>
+
+      <section class="group">
+        <div class="group-head over"><h2>Überfällig</h2><span class="n">2</span></div>
+        <div class="list">
+          <div class="task" data-toggle>
+            <span class="box"></span>
+            <div>
+              <div class="title">Kinoprogramm: Hamburg-Daten gegen Kino-Website prüfen</div>
+              <div class="meta"><span class="proj"><span class="dot" style="background:#1e6b57"></span>Kinoprogramm</span><span class="due over">−3 Tage</span></div>
+            </div>
+            <span class="prio hi"></span>
+          </div>
+          <div class="task" data-toggle>
+            <span class="box"></span>
+            <div>
+              <div class="title">Adventskalender: Skript für Tür 12–18 finalisieren</div>
+              <div class="meta"><span class="proj"><span class="dot" style="background:#a35a2b"></span>Adventskalender 2026</span><span class="due over">−1 Tag</span></div>
+            </div>
+            <span class="prio hi"></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="group">
+        <div class="group-head today"><h2>Heute</h2><span class="n">3</span></div>
+        <div class="list">
+          <div class="task" data-toggle>
+            <span class="box"></span>
+            <div>
+              <div class="title">Etsy: Bilder für Weihnachts-Prompt-Kit neu rendern</div>
+              <div class="meta"><span class="proj"><span class="dot" style="background:#b23a63"></span>Etsy Shop</span><span class="due today">heute</span></div>
+            </div>
+            <span class="prio mid"></span>
+          </div>
+          <div class="task" data-toggle>
+            <span class="box"></span>
+            <div>
+              <div class="title">November-Belege buchen, gemeinsames Konto abgleichen</div>
+              <div class="meta"><span class="proj"><span class="dot" style="background:#4a5a8a"></span>Buchhaltung</span><span class="due today">heute</span></div>
+            </div>
+            <span class="prio"></span>
+          </div>
+          <div class="task done" data-toggle>
+            <span class="box"></span>
+            <div>
+              <div class="title">Server: Disk-Aufräumen, 6 GB frei</div>
+              <div class="meta"><span class="proj"><span class="dot" style="background:#7a6a3a"></span>Server</span><span class="due">erledigt 09:12</span></div>
+            </div>
+            <span class="prio"></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="group">
+        <div class="group-head"><h2>Diese Woche</h2><span class="n">2</span></div>
+        <div class="list">
+          <div class="task" data-toggle>
+            <span class="box"></span>
+            <div>
+              <div class="title">Kinoprogramm: Plakat-Upload für Dezember einbauen</div>
+              <div class="meta"><span class="proj"><span class="dot" style="background:#1e6b57"></span>Kinoprogramm</span><span class="due">Di, 1.12.</span></div>
+            </div>
+            <span class="prio"></span>
+          </div>
+          <div class="task" data-toggle>
+            <span class="box"></span>
+            <div>
+              <div class="title">Etsy: Preisstaffelung für Bundle prüfen</div>
+              <div class="meta"><span class="proj"><span class="dot" style="background:#b23a63"></span>Etsy Shop</span><span class="due">Do, 3.12.</span></div>
+            </div>
+            <span class="prio"></span>
+          </div>
+        </div>
+      </section>
+
+      <footer class="note">
+        Entwurf mit Beispiel-Daten. Anklicken der Kästchen funktioniert schon, alles andere ist statisch.
+      </footer>
+    </div>
+
+    <!-- ============ EINGANG ============ -->
+    <div data-panel="inbox" hidden>
+      <header class="page">
+        <div>
+          <div class="date">Aus Gmail · letzter Lauf 10:14</div>
+          <h1>Eingang</h1>
+        </div>
+        <button class="ghost">Regeln</button>
+      </header>
+
+      <div class="sugg">
+        <div class="sugg-top">
+          <span class="from">dhl.de</span><span class="when">heute 09:48</span>
+        </div>
+        <div class="subject">Ihre Sendung kommt am Dienstag, 1. Dezember</div>
+        <p class="snip">Die Sendung 00340434161094015902 wird voraussichtlich zwischen 12:10 und 13:40 Uhr zugestellt.</p>
+        <div class="extract">
+          <span class="pill">fällig 1.12.</span>
+          <span class="pill">Sendung 0034…5902</span>
+          <span class="pill accent">Server</span>
+        </div>
+        <div class="actions">
+          <button class="btn primary">Als Aufgabe übernehmen</button>
+          <button class="btn quiet">Verwerfen</button>
+        </div>
+      </div>
+
+      <div class="sugg">
+        <div class="sugg-top">
+          <span class="from">vinted.de</span><span class="when">gestern 18:22</span>
+        </div>
+        <div class="subject">Verkauf bestätigt: „Vintage Leinenhemd, Gr. M"</div>
+        <p class="snip">Käufer hat bezahlt. Bitte bis Freitag versenden, sonst wird die Bestellung storniert.</p>
+        <div class="extract">
+          <span class="pill">fällig 4.12.</span>
+          <span class="pill">8,50 €</span>
+          <span class="pill accent">Etsy Shop</span>
+        </div>
+        <div class="actions">
+          <button class="btn primary">Als Aufgabe übernehmen</button>
+          <button class="btn quiet">Verwerfen</button>
+        </div>
+      </div>
+
+      <div class="sugg">
+        <div class="sugg-top">
+          <span class="from">haufe.de</span><span class="when">27.11. 07:05</span>
+        </div>
+        <div class="subject">Erinnerung: Umsatzsteuer-Voranmeldung November</div>
+        <p class="snip">Die Frist für die Voranmeldung endet am 10. Dezember 2026.</p>
+        <div class="extract">
+          <span class="pill">fällig 10.12.</span>
+          <span class="pill">Steuer</span>
+          <span class="pill accent">Buchhaltung</span>
+        </div>
+        <div class="actions">
+          <button class="btn primary">Als Aufgabe übernehmen</button>
+          <button class="btn quiet">Verwerfen</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ PROJEKTE ============ -->
+    <div data-panel="projects" hidden>
+      <header class="page">
+        <div>
+          <div class="date">5 aktiv · 1 pausiert</div>
+          <h1>Projekte</h1>
+        </div>
+        <button class="ghost">Neues Projekt</button>
+      </header>
+
+      <div class="plist">
+        <div class="prow">
+          <div>
+            <div class="pname"><span class="dot" style="background:#1e6b57"></span>Kinoprogramm</div>
+            <div class="sub">Filmprogramm für 4 Häuser · nächster Schritt: Hamburg-Daten prüfen</div>
+          </div>
+          <div class="bar"><i style="width:62%"></i></div>
+          <div class="pcount"><b>4</b>offen</div>
+        </div>
+        <div class="prow">
+          <div>
+            <div class="pname"><span class="dot" style="background:#a35a2b"></span>Adventskalender 2026</div>
+            <div class="sub">24 Türchen, Skript + Kalender-PDF · Frist 1.12.</div>
+          </div>
+          <div class="bar"><i style="width:78%"></i></div>
+          <div class="pcount"><b>3</b>offen</div>
+        </div>
+        <div class="prow">
+          <div>
+            <div class="pname"><span class="dot" style="background:#b23a63"></span>Etsy Shop</div>
+            <div class="sub">CozyContentWorkshop · 12 Listings, Weihnachts-Kit</div>
+          </div>
+          <div class="bar"><i style="width:45%"></i></div>
+          <div class="pcount"><b>6</b>offen</div>
+        </div>
+        <div class="prow">
+          <div>
+            <div class="pname"><span class="dot" style="background:#4a5a8a"></span>Buchhaltung Q4</div>
+            <div class="sub">Belege, USt-Voranmeldung, Jahresabschluss vorbereiten</div>
+          </div>
+          <div class="bar"><i style="width:30%"></i></div>
+          <div class="pcount"><b>2</b>offen</div>
+        </div>
+        <div class="prow">
+          <div>
+            <div class="pname"><span class="dot" style="background:#7a6a3a"></span>Server</div>
+            <div class="sub">Hermes, Backups, Cronjobs · keine offenen Punkte</div>
+          </div>
+          <div class="bar"><i style="width:100%"></i></div>
+          <div class="pcount"><b>0</b>offen</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ ALLE ============ -->
+    <div data-panel="all" hidden>
+      <header class="page">
+        <div>
+          <div class="date">15 offen · 1 erledigt</div>
+          <h1>Alle Aufgaben</h1>
+        </div>
+        <button class="ghost">Filter</button>
+      </header>
+      <div class="group-head"><h2>Ohne Projekt</h2><span class="n">1</span></div>
+      <div class="list">
+        <div class="task" data-toggle>
+          <span class="box"></span>
+          <div>
+            <div class="title">Zahnarzt-Termin verschieben</div>
+            <div class="meta"><span class="due">Fr, 4.12.</span></div>
+          </div>
+          <span class="prio"></span>
+        </div>
+      </div>
+      <footer class="note">Hier landet auch, was per Mail reinkommt und keinem Projekt zugeordnet ist.</footer>
+    </div>
+  </main>
+</div>
+
+<script>
+  const nav = document.getElementById('nav');
+  nav.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    nav.querySelectorAll('button').forEach(x => x.removeAttribute('aria-current'));
+    b.setAttribute('aria-current', 'true');
+    const view = b.dataset.view;
+    document.querySelectorAll('[data-panel]').forEach(p => p.hidden = p.dataset.panel !== view);
+    window.scrollTo({top:0});
+  });
+
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-toggle]');
+    if (t) t.classList.toggle('done');
+  });
+</script>
+</body>
+</html>
