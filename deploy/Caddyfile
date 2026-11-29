@@ -1,0 +1,21 @@
+# Caddy für die Erinnerungen-App.
+# Hostname kommt von sslip.io (Wildcard-DNS auf die Server-IP), Zertifikat von Let's Encrypt.
+5-222-47-5.sslip.io {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8100
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "same-origin"
+		-Server
+	}
+
+	log {
+		output file /var/log/caddy/erinnerungen.log {
+			roll_size 5MiB
+			roll_keep 3
+		}
+	}
+}

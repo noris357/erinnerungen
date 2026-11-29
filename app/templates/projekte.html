@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% import "ui.html" as ui with context %}
+{% block title %}Projekte — Erinnerungen{% endblock %}
+{% block content %}
+<header class="page">
+  <div><div class="date">{{ rows|length }} Projekte</div><h1>Projekte</h1></div>
+</header>
+
+<div class="plist">
+  {% for p in rows %}
+  <a class="prow" href="/projekt/{{ p.id }}">
+    <div>
+      <div class="pname">{{ ui.tile(p) }}{{ p.name }}</div>
+      <div class="sub">{{ p.goal or p.area or '—' }}</div>
+    </div>
+    <div class="bar"><i style="width:{{ (100 * (p.all_tasks - p.open_tasks) / p.all_tasks)|round|int if p.all_tasks else 0 }}%;background:{{ p.color }}"></i></div>
+    <div class="pcount"><b>{{ p.open_tasks }}</b>offen</div>
+  </a>
+  {% endfor %}
+</div>
+
+{% if not rows %}<div class="empty"><p>Noch keine Projekte. Leg unten das erste an.</p></div>{% endif %}
+
+<details class="newbox" {% if not rows %}open{% endif %}>
+  <summary>Neues Projekt</summary>
+  <form method="post" action="/projekte" class="formgrid">
+    <label>Name<input name="name" required placeholder="z. B. Kinoprogramm"></label>
+    <label>Bereich<input name="area" placeholder="Business, Haushalt …"></label>
+    <label>Frist<input name="due" type="date"></label>
+    <label>Farbe
+      <select name="color">
+        {% for c in COLORS %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+      </select>
+    </label>
+    <fieldset class="icons">
+      <legend>Symbol</legend>
+      {% for key, label in ICON_NAMES %}
+        <label class="iconopt" title="{{ label }}">
+          <input type="radio" name="symbol" value="{{ key }}" {% if loop.first %}checked{% endif %}>
+          <span class="ico">{{ ICONS[key]|safe }}</span>
+        </label>
+      {% endfor %}
+    </fieldset>
+    <button class="btn primary" type="submit">Projekt anlegen</button>
+  </form>
+</details>
+{% endblock %}

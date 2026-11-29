@@ -1,0 +1,11 @@
+{% extends "base_auth.html" %}
+{% block title %}Anmelden — Erinnerungen{% endblock %}
+{% block content %}
+<h1>Anmelden</h1>
+{% if error %}<div class="error">{{ error }}</div>{% endif %}
+<form method="post" action="/login" class="stack">
+  <input type="hidden" name="next" value="{{ next }}">
+  <label>Passwort<input type="password" name="password" required autofocus autocomplete="current-password"></label>
+  <button class="btn primary wide" type="submit">Anmelden</button>
+</form>
+{% endblock %}

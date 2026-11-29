@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+{% import "ui.html" as ui with context %}
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Erinnerungen{% endblock %}</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+{% if not bare %}
+<div class="app">
+  <aside>
+    <div class="brand"><span class="brand-mark">E</span><span class="brand-name">Erinnerungen</span></div>
+    <nav>
+      <a href="/" {% if active == 'heute' %}aria-current="true"{% endif %}>Heute</a>
+      <a href="/eingang" {% if active == 'eingang' %}aria-current="true"{% endif %}>Eingang</a>
+      <a href="/projekte" {% if active == 'projekte' %}aria-current="true"{% endif %}>Projekte</a>
+    </nav>
+    <div class="projnav">
+      <h2>Projekte</h2>
+      {% for p in projects %}
+        <a href="/projekt/{{ p.id }}">{{ ui.tile(p) }}<span>{{ p.name }}</span></a>
+      {% endfor %}
+      {% if not projects %}<span class="empty-mini">Noch keine Projekte</span>{% endif %}
+    </div>
+    <form method="post" action="/logout" class="logout">
+      <button type="submit">Abmelden</button>
+    </form>
+  </aside>
+  <main>{% block content %}{% endblock %}</main>
+</div>
+{% else %}
+<main class="centered">{% block bare_content %}{% endblock %}</main>
+{% endif %}
+</body>
+</html>

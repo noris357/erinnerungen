@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Eingang — Erinnerungen{% endblock %}
+{% block content %}
+<header class="page">
+  <div><div class="date">Gmail-Vorschläge</div><h1>Eingang</h1></div>
+</header>
+
+{% if rows %}
+  {% for r in rows %}
+  <div class="sugg">
+    <div class="sugg-top"><span class="from">{{ r.sender }}</span><span class="when">{{ r.created_at[:16].replace('T', ' ') }}</span></div>
+    <div class="subject">{{ r.subject }}</div>
+    <p class="snip">{{ r.snippet }}</p>
+    <div class="actions">
+      <form method="post" action="/inbox/{{ r.id }}/take"><button class="btn primary">Übernehmen</button></form>
+      <form method="post" action="/inbox/{{ r.id }}/drop"><button class="btn quiet">Verwerfen</button></form>
+    </div>
+  </div>
+  {% endfor %}
+{% else %}
+  <div class="empty">
+    <p><b>Der Mail-Sync kommt in Stufe 3.</b> Dann prüft die App Gmail im Hintergrund, erzeugt Vorschläge wie
+    „Sendung kommt Dienstag" und du übernimmst sie mit einem Klick. Bis dahin bleibt dieser Bereich leer.</p>
+  </div>
+{% endif %}
+{% endblock %}

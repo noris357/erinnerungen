@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% import "ui.html" as ui with context %}
+{% block title %}Heute — Erinnerungen{% endblock %}
+{% block content %}
+<header class="page">
+  <div><div class="date">{{ today_label }}</div><h1>Heute</h1></div>
+</header>
+
+<form class="quickadd" method="post" action="/tasks">
+  <input name="title" placeholder="Neue Aufgabe — #projekt !morgen" autocomplete="off" autofocus>
+  <button type="submit" class="add" aria-label="Anlegen">+</button>
+</form>
+
+{% for name, cls, items in groups %}
+  {% if items %}
+  <section class="group">
+    <div class="group-head {{ cls }}"><h2>{{ name }}</h2><span class="n">{{ items|length }}</span></div>
+    <div class="list">
+      {% for t in items %}
+      <form method="post" action="/tasks/{{ t.id }}/toggle" class="task">
+        <button class="box" type="submit" aria-label="Erledigt umschalten"></button>
+        <div>
+          <div class="title">{{ t.title }}</div>
+          <div class="meta">
+            {% if t.project_name %}
+              <span class="proj">{{ ui.tile({'color': t.project_color, 'symbol': t.project_symbol}) }}{{ t.project_name }}</span>
+            {% endif %}
+            {% if t.due %}<span class="due {{ due_class(t.due, t.status) }}">{{ fmt_due(t.due) }}</span>{% endif %}
+          </div>
+        </div>
+        <span class="prio {{ t.prio }}"></span>
+      </form>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+{% endfor %}
+
+{% if total == 0 %}
+<div class="empty">
+  <p>Noch keine Aufgaben. Schreib eine in das Feld oben — <code>#projekt</code> ordnet sie zu, <code>!morgen</code> setzt die Fälligkeit.</p>
+</div>
+{% endif %}
+{% endblock %}

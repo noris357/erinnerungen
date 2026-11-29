@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% import "ui.html" as ui with context %}
+{% block title %}{{ p.name }} — Erinnerungen{% endblock %}
+{% block content %}
+<a class="backlink" href="/projekte">← Projekte</a>
+
+<div class="dhead">
+  {{ ui.tile(p, 'lg') }}
+  <div class="dtext">
+    <h1>{{ p.name }}</h1>
+    {% if p.goal %}<div class="sub">{{ p.goal }}</div>{% endif %}
+  </div>
+</div>
+
+<div class="dmeta">
+  <span>Status <b>{{ p.status }}</b></span>
+  {% if p.area %}<span>Bereich <b>{{ p.area }}</b></span>{% endif %}
+  {% if p.due %}<span>Frist <b>{{ fmt_due(p.due) }}</b></span>{% endif %}
+  <span>Fortschritt <b>{{ pct }} %</b></span>
+</div>
+
+<div class="dgrid">
+  <div class="col">
+    <section class="group">
+      <div class="group-head"><h2>Aufgaben</h2><span class="n">{{ open_count }} offen</span></div>
+      <form class="quickadd small" method="post" action="/projekt/{{ p.id }}/task">
+        <input name="title" placeholder="Neue Aufgabe — !morgen setzt die Frist" autocomplete="off">
+        <input name="due" type="date" class="dateinput">
+        <button type="submit" class="add" aria-label="Anlegen">+</button>
+      </form>
+      <div class="list">
+        {% for t in tasks %}
+        <form method="post" action="/tasks/{{ t.id }}/toggle" class="task {% if t.status == 'erledigt' %}done{% endif %}">
+          <button class="box" type="submit" aria-label="Erledigt umschalten"></button>
+          <div>
+            <div class="title">{{ t.title }}</div>
+            {% if t.due %}<div class="meta"><span class="due {{ due_class(t.due, t.status) }}">{{ fmt_due(t.due) }}</span></div>{% endif %}
+          </div>
+          <span class="prio {{ t.prio }}"></span>
+        </form>
+        {% endfor %}
+        {% if not tasks %}<div class="pad muted">Noch keine Aufgaben.</div>{% endif %}
+      </div>
+    </section>
+
+    <section class="group">
+      <div class="group-head"><h2>Notizen</h2><span class="n">{{ notes|length }}</span></div>
+      {% for n in notes %}
+      <div class="note">
+        <div class="ntop"><span class="ntitle">{{ n.title or 'Notiz' }}</span><span class="ndate">{{ n.created_at[:10] }}</span></div>
+        <p>{{ n.body }}</p>
+      </div>
+      {% endfor %}
+      <details class="newbox">
+        <summary>Notiz hinzufügen</summary>
+        <form method="post" action="/projekt/{{ p.id }}/note" class="stack">
+          <input name="title" placeholder="Überschrift (optional)">
+          <textarea name="body" rows="4" placeholder="Was soll zu diesem Projekt festgehalten werden?" required></textarea>
+          <button class="btn primary" type="submit">Notiz speichern</button>
+        </form>
+      </details>
+    </section>
+  </div>
+
+  <div class="rail">
+    <div>
+      <h3>Gespeichert</h3>
+      <div class="panel-box">
+        {% for a in assets %}
+        <a class="filerow" href="/asset/{{ a.id }}">
+          <span class="ficon">{{ 'link' if a.kind == 'link' else ('pdf' if a.name.lower().endswith('.pdf') else 'datei') }}</span>
+          <span><span class="fname">{{ a.name }}</span>
+            <span class="fmeta">{% if a.kind == 'link' %}Link{% else %}{{ (a.size / 1024)|round|int }} KB{% endif %} · {{ a.created_at[:10] }}</span>
+          </span>
+        </a>
+        {% endfor %}
+        {% if not assets %}<div class="fmeta">Noch nichts gespeichert.</div>{% endif %}
+
+        <div class="saverow">
+          <details><summary>+ Datei</summary>
+            <form method="post" action="/projekt/{{ p.id }}/file" enctype="multipart/form-data" class="stack">
+              <input type="file" name="upload" required>
+              <button class="btn primary" type="submit">Hochladen</button>
+            </form>
+          </details>
+          <details><summary>+ Link</summary>
+            <form method="post" action="/projekt/{{ p.id }}/link" class="stack">
+              <input name="url" placeholder="https://…" required>
+              <input name="name" placeholder="Bezeichnung (optional)">
+              <button class="btn primary" type="submit">Speichern</button>
+            </form>
+          </details>
+          <details><summary>+ Notiz</summary>
+            <form method="post" action="/projekt/{{ p.id }}/note" class="stack">
+              <textarea name="body" rows="3" placeholder="Notiz" required></textarea>
+              <button class="btn primary" type="submit">Speichern</button>
+            </form>
+          </details>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <h3>Details</h3>
+      <div class="panel-box tight">
+        <div class="kv"><span>Status</span><b>{{ p.status }}</b></div>
+        <div class="kv"><span>Bereich</span><b>{{ p.area or '—' }}</b></div>
+        <div class="kv"><span>Frist</span><b>{{ fmt_due(p.due) or '—' }}</b></div>
+        <div class="kv"><span>Angelegt</span><b>{{ p.created_at[:10] }}</b></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,3 @@
+{% macro tile(p, cls='') -%}
+<span class="tile {{ cls }}" style="--c:{{ p.color }}">{{ ICONS.get(p.symbol, ICONS['folder'])|safe }}</span>
+{%- endmacro %}

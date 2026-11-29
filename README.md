@@ -3,14 +3,33 @@
 Selbst gehostete Web-App für Projekte, Aufgaben und Erinnerungen, mit
 Vorschlägen aus Gmail.
 
-Status: **Planung** — noch kein Code. Der Plan steht in [PLAN.md](PLAN.md).
+Status: **Stufe 0/1 live** auf https://5-222-47-5.sslip.io — Login, Projekte
+mit Symbolen, Aufgaben, Notizen, Dateien/Links. Plan in [PLAN.md](PLAN.md),
+Entwurfs-Mockups `entwurf.html` / `entwurf-v2.html`.
 
 ## Eckpunkte
 
-- FastAPI + SQLite + htmx, ein Benutzer, Zugriff über Tailscale
-- Mail-Vorschläge werden bestätigt, nichts wird automatisch angelegt
+- FastAPI + SQLite + Jinja2, ein Benutzer, öffentlich über Caddy + sslip.io (TLS)
+- Mail-Vorschläge werden bestätigt, nichts wird automatisch angelegt (Stufe 3, noch nicht gebaut)
 - Läuft auf dem eigenen Hetzner-Server, App bindet nur an 127.0.0.1:8100
+
+## Betrieb
+
+- Code: `app/` (FastAPI, Jinja2-Templates, `static/style.css`)
+- Daten: `data/app.db` (SQLite, **nicht** im Git — siehe `.gitignore`)
+- Dienst: `systemctl status erinnerungen.service` · Caddy: `systemctl status caddy`
+- Deploy-Dateien: `deploy/erinnerungen.service`, `deploy/Caddyfile`, `deploy/backup.sh`
+- Backup: täglich 03:30 per Cron (`/etc/cron.d/erinnerungen`) nach `/root/backups/erinnerungen`, 14 Tage Rollierung
+
+## Lokale Entwicklung
+
+```
+cd app
+uv venv ../.venv --python 3.14
+uv pip install -q --python ../.venv/bin/python fastapi uvicorn jinja2 python-multipart itsdangerous argon2-cffi
+APP_SECURE_COOKIE=0 ../.venv/bin/python -m uvicorn main:app --reload --port 8100
+```
 
 ## Nächster Schritt
 
-Stufe 0: Gerüst, Schema, Login, systemd-Unit, Tailscale-Serve.
+Stufe 2: Erinnerungs-Job + ICS-Feed für den Apple Kalender.

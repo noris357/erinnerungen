@@ -1,0 +1,19 @@
+{% extends "base_auth.html" %}
+{% block title %}Einrichten — Erinnerungen{% endblock %}
+{% block content %}
+<h1>Einrichten</h1>
+{% if not token_ok %}
+  <p class="muted">Für die Ersteinrichtung brauchst du den Einrichtungs-Link. Er steht auf dem Server in
+  <code>data/setup-token.txt</code> und wurde beim ersten Start ins Log geschrieben.</p>
+  <p class="muted">Adresse: <code>/setup?token=…</code></p>
+{% else %}
+  <p class="muted">Einmalig: Passwort für dein Konto festlegen (mindestens 12 Zeichen). Danach ist der Link verbraucht.</p>
+  {% if error %}<div class="error">{{ error }}</div>{% endif %}
+  <form method="post" action="/setup" class="stack">
+    <input type="hidden" name="token" value="{{ token }}">
+    <label>Passwort<input type="password" name="password" required autofocus minlength="12" autocomplete="new-password"></label>
+    <label>Passwort wiederholen<input type="password" name="password2" required minlength="12" autocomplete="new-password"></label>
+    <button class="btn primary wide" type="submit">Konto anlegen</button>
+  </form>
+{% endif %}
+{% endblock %}
