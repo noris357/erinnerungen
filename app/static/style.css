@@ -326,9 +326,6 @@ form.del button{all:unset;cursor:pointer;width:24px;height:24px;display:grid;pla
 form.del button:hover{background:#fbecec;color:var(--over)}
 
 .rowctl{display:flex;align-items:center;gap:1px}
-.rowctl .mv{all:unset;cursor:pointer;width:20px;height:22px;display:grid;place-items:center;border-radius:5px;color:var(--muted);font-size:11px}
-.rowctl .mv:hover:not(:disabled){background:#eeeae1;color:var(--ink)}
-.rowctl .mv:disabled{opacity:.25;cursor:default}
 
 .grip{cursor:grab;color:#c6bfae;font-size:13px;letter-spacing:-1px;line-height:1;user-select:none;padding:0 2px;-webkit-user-select:none}
 .grip:hover{color:var(--muted)}
@@ -338,5 +335,5 @@ form.task.dragging{opacity:.45;background:#f4efe6;box-shadow:inset 0 0 0 1px var
 
 .stepno{display:inline-block;min-width:20px;margin-right:6px;font:11px/1 var(--mono);color:var(--muted);text-align:right}
 
-.rowctl .mv.del{margin-left:5px;color:#b9b1a1}
-.rowctl .mv.del:hover{background:#fbecec;color:var(--over)}
+.rowctl .del{all:unset;cursor:pointer;width:20px;height:22px;display:grid;place-items:center;border-radius:5px;color:#b9b1a1;font-size:12px;margin-left:5px}
+.rowctl .del:hover{background:#fbecec;color:var(--over)}
