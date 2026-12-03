@@ -830,6 +830,38 @@ def routines_page(request: Request):
     return templates.TemplateResponse(request, "routinen.html", ctx(request, rows=rows))
 
 
+@app.post("/note/{note_id}/edit")
+def note_edit(request: Request, note_id: int, title: str = Form(""), body: str = Form("")):
+    """Notiz bearbeiten."""
+    if (redir := guard(request)):
+        return redir
+    if not body.strip():
+        return RedirectResponse(request.headers.get("referer", "/"), status_code=303)
+    with db.connect() as conn:
+        row = conn.execute("SELECT project_id FROM notes WHERE id = ?", (note_id,)).fetchone()
+        if row is None:
+            raise HTTPException(404)
+        conn.execute("UPDATE notes SET title = ?, body = ? WHERE id = ?", (title.strip(), body.strip(), note_id))
+        conn.commit()
+    db.audit("note.edit", str(note_id))
+    return _back(request, f"/projekt/{row['project_id']}")
+
+
+@app.post("/note/{note_id}/delete")
+def note_delete(request: Request, note_id: int):
+    """Notiz löschen."""
+    if (redir := guard(request)):
+        return redir
+    with db.connect() as conn:
+        row = conn.execute("SELECT project_id FROM notes WHERE id = ?", (note_id,)).fetchone()
+        if row is None:
+            raise HTTPException(404)
+        conn.execute("DELETE FROM notes WHERE id = ?", (note_id,))
+        conn.commit()
+    db.audit("note.delete", str(note_id))
+    return _back(request, f"/projekt/{row['project_id']}")
+
+
 @app.post("/routine/{project_id}/restart")
 def restart_routine(request: Request, project_id: int):
     """Routine neu beginnen: alle Schritte wieder öffnen, Takt-Routinen laufen weiter."""

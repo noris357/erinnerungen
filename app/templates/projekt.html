@@ -151,9 +151,28 @@
     <section class="group">
       <div class="group-head"><h2>Notizen</h2><span class="n">{{ notes|length }}</span></div>
       {% for n in notes %}
-      <div class="note">
-        <div class="ntop"><span class="ntitle">{{ n.title or 'Notiz' }}</span><span class="ndate">{{ n.created_at[:10] }}</span></div>
-        <p>{{ n.body }}</p>
+      <div class="note" id="note-{{ n.id }}">
+        <div class="nview">
+          <div class="ntop">
+            <span class="ntitle">{{ n.title or 'Notiz' }}</span>
+            <span class="nctl">
+              <button type="button" class="nbtn" aria-label="Bearbeiten" title="Bearbeiten" onclick="editNote({{ n.id }})">✎</button>
+              <form method="post" action="/note/{{ n.id }}/delete" onsubmit="return confirm('Notiz löschen?');">
+                <button type="submit" class="nbtn" aria-label="Löschen" title="Löschen">✕</button>
+              </form>
+            </span>
+          </div>
+          <span class="ndate">{{ n.created_at[:10] }}</span>
+          <p>{{ n.body }}</p>
+        </div>
+        <form class="nedit" method="post" action="/note/{{ n.id }}/edit" style="display:none">
+          <input name="title" value="{{ n.title }}" placeholder="Überschrift (optional)">
+          <textarea name="body" rows="3" required>{{ n.body }}</textarea>
+          <div class="nedit-actions">
+            <button class="btn primary" type="submit">Speichern</button>
+            <button class="btn" type="button" onclick="cancelNote({{ n.id }})">Abbrechen</button>
+          </div>
+        </form>
       </div>
       {% endfor %}
       <details class="newbox">

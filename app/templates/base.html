@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Erinnerungen{% endblock %}</title>
-<link rel="stylesheet" href="/static/style.css?v=17">
+<link rel="stylesheet" href="/static/style.css?v=18">
 </head>
 <body>
 {% if not bare %}
@@ -46,6 +46,19 @@ document.querySelectorAll('.dueinput').forEach(function (i) {
   i.addEventListener('focus', function () { i.classList.remove('empty'); });
   i.addEventListener('blur', sync);
 });
+
+window.editNote = function (id) {
+  var el = document.getElementById('note-' + id);
+  if (!el) return;
+  el.querySelector('.nview').style.display = 'none';
+  el.querySelector('.nedit').style.display = 'block';
+};
+window.cancelNote = function (id) {
+  var el = document.getElementById('note-' + id);
+  if (!el) return;
+  el.querySelector('.nview').style.display = '';
+  el.querySelector('.nedit').style.display = 'none';
+};
 
 /* Drag & Drop für Routine-Punkte */
 (function () {
