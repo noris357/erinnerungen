@@ -98,7 +98,7 @@
           {% if p.kind == 'routine' %}<span class="grip" draggable="true" title="Ziehen zum Sortieren" aria-label="Ziehen zum Sortieren">⋮⋮</span>{% endif %}
           <button class="box" type="submit" formaction="/tasks/{{ t.id }}/toggle" aria-label="Erledigt umschalten"></button>
           <div>
-            <div class="title">{{ t.title }}</div>
+            <div class="title">{% if p.kind == 'routine' %}<span class="stepno">{{ loop.index }}</span>{% endif %}{{ t.title }}</div>
             {% if t.notes %}<div class="tnote">{{ t.notes }}</div>{% endif %}
             <div class="meta">
               <input type="date" name="due" class="dueinput {{ due_class(t.due, t.status) }}"

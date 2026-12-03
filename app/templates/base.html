@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Erinnerungen{% endblock %}</title>
-<link rel="stylesheet" href="/static/style.css?v=14">
+<link rel="stylesheet" href="/static/style.css?v=15">
 </head>
 <body>
 {% if not bare %}
@@ -67,6 +67,8 @@ document.querySelectorAll('.dueinput').forEach(function (i) {
       var up = f.querySelector('.mv[value="up"]'), down = f.querySelector('.mv[value="down"]');
       if (up) up.disabled = (i === 0);
       if (down) down.disabled = (i === rows.length - 1);
+      var no = f.querySelector('.stepno');
+      if (no) no.textContent = i + 1;
     });
   }
   function finish() {
