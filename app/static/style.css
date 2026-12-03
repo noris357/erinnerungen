@@ -337,3 +337,6 @@ form.task.reorderable{grid-template-columns:16px 24px minmax(0,1fr) auto}
 form.task.dragging{opacity:.45;background:#f4efe6;box-shadow:inset 0 0 0 1px var(--accent)}
 
 .stepno{display:inline-block;min-width:20px;margin-right:6px;font:11px/1 var(--mono);color:var(--muted);text-align:right}
+
+.rowctl .mv.del{margin-left:5px;color:#b9b1a1}
+.rowctl .mv.del:hover{background:#fbecec;color:var(--over)}

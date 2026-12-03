@@ -429,6 +429,21 @@ def project_reorder(request: Request, project_id: int, order: str = Form("")):
     return JSONResponse({"ok": True, "count": len(ids)})
 
 
+@app.post("/tasks/{task_id}/delete")
+def task_delete(request: Request, task_id: int):
+    """Einzelnen Punkt/Schritt löschen."""
+    if (redir := guard(request)):
+        return redir
+    with db.connect() as conn:
+        row = conn.execute("SELECT project_id, title FROM tasks WHERE id = ?", (task_id,)).fetchone()
+        if row is None:
+            raise HTTPException(404)
+        conn.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
+        conn.commit()
+    db.audit("task.delete", f"{row['title']} (id {task_id})")
+    return _back(request, f"/projekt/{row['project_id']}")
+
+
 @app.post("/tasks/{task_id}/move")
 def task_move(request: Request, task_id: int, direction: str = Form("")):
     """Punkt innerhalb seiner Routine/Liste nach oben/unten schieben."""

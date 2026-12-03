@@ -124,6 +124,9 @@
                     class="mv" {% if loop.first %}disabled{% endif %} aria-label="nach oben" title="nach oben">↑</button>
             <button type="submit" formaction="/tasks/{{ t.id }}/move" name="direction" value="down"
                     class="mv" {% if loop.last %}disabled{% endif %} aria-label="nach unten" title="nach unten">↓</button>
+            <button type="submit" formaction="/tasks/{{ t.id }}/delete" class="mv del"
+                    aria-label="Schritt löschen" title="Schritt löschen"
+                    onclick="return confirm('Diesen Schritt löschen?');">✕</button>
             {% endif %}
           </span>
         </form>
