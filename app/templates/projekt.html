@@ -116,7 +116,15 @@
               {% endif %}
             </div>
           </div>
-          <span class="prio {{ t.prio }}"></span>
+          <span class="rowctl">
+            <span class="prio {{ t.prio }}"></span>
+            {% if p.kind == 'routine' %}
+            <button type="submit" formaction="/tasks/{{ t.id }}/move" name="direction" value="up"
+                    class="mv" {% if loop.first %}disabled{% endif %} aria-label="nach oben" title="nach oben">↑</button>
+            <button type="submit" formaction="/tasks/{{ t.id }}/move" name="direction" value="down"
+                    class="mv" {% if loop.last %}disabled{% endif %} aria-label="nach unten" title="nach unten">↓</button>
+            {% endif %}
+          </span>
         </form>
         {% endfor %}
         {% if not tasks_open %}<div class="pad muted">Noch keine offenen Punkte.</div>{% endif %}

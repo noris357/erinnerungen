@@ -412,6 +412,30 @@ def task_set_due(request: Request, task_id: int, due: str = Form("")):
     return _back(request, f"/projekt/{row['project_id']}")
 
 
+@app.post("/tasks/{task_id}/move")
+def task_move(request: Request, task_id: int, direction: str = Form("")):
+    """Punkt innerhalb seiner Routine/Liste nach oben/unten schieben."""
+    if (redir := guard(request)):
+        return redir
+    with db.connect() as conn:
+        row = conn.execute("SELECT project_id FROM tasks WHERE id = ?", (task_id,)).fetchone()
+        if row is None:
+            raise HTTPException(404)
+        pid = row["project_id"]
+        ids = [r["id"] for r in conn.execute(
+            "SELECT id FROM tasks WHERE project_id = ? AND status != 'erledigt' "
+            "ORDER BY COALESCE(rank, 999999), id", (pid,))]
+        if task_id in ids:
+            i = ids.index(task_id)
+            j = i - 1 if direction == "up" else i + 1
+            if 0 <= j < len(ids):
+                ids[i], ids[j] = ids[j], ids[i]
+                for pos, tid in enumerate(ids, start=1):
+                    conn.execute("UPDATE tasks SET rank = ? WHERE id = ?", (pos, tid))
+                conn.commit()
+    return _back(request, f"/projekt/{pid}")
+
+
 @app.post("/tasks/{task_id}/recur")
 def task_set_recur(request: Request, task_id: int, recur: str = Form("")):
     """Intervall einer Aufgabe setzen (nur Routine-Punkte)."""
@@ -593,7 +617,7 @@ def project_page(request: Request, project_id: int):
         p = dict(project)
         tasks = [dict(r) for r in conn.execute(
             "SELECT * FROM tasks WHERE project_id = ? "
-            "ORDER BY CASE WHEN status = 'erledigt' THEN 1 ELSE 0 END, (due IS NULL), due, id", (project_id,))]
+            "ORDER BY CASE WHEN status = 'erledigt' THEN 1 ELSE 0 END, COALESCE(rank, 999999), id", (project_id,))]
         notes = [dict(r) for r in conn.execute(
             "SELECT * FROM notes WHERE project_id = ? ORDER BY id DESC", (project_id,))]
         assets = [dict(r) for r in conn.execute(
@@ -630,9 +654,10 @@ def project_task(request: Request, project_id: int, title: str = Form(""), due: 
             n = int(m2.group(1))
             unit = {"d": "day", "w": "week", "m": "month", "y": "year"}[m2.group(2)]
     with db.connect() as conn:
-        conn.execute("INSERT INTO tasks(project_id, title, due, created_at, recur_unit, recur_n) "
-                     "VALUES(?,?,?,?,?,?)",
-                     (project_id, text, due or quick_due, now_iso(), unit, n))
+        conn.execute("INSERT INTO tasks(project_id, title, due, created_at, recur_unit, recur_n, rank) "
+                     "VALUES(?,?,?,?,?,?, "
+                     "(SELECT COALESCE(MAX(rank), 0) + 1 FROM tasks WHERE project_id = ?))",
+                     (project_id, text, due or quick_due, now_iso(), unit, n, project_id))
         conn.commit()
     return RedirectResponse(f"/projekt/{project_id}", status_code=303)
 
@@ -842,6 +867,6 @@ def lists_page(request: Request):
         for r in rows:
             r["items"] = [dict(t) for t in conn.execute(
                 "SELECT * FROM tasks WHERE project_id = ? "
-                "ORDER BY CASE WHEN status = 'erledigt' THEN 1 ELSE 0 END, id", (r["id"],))]
+                "ORDER BY CASE WHEN status = 'erledigt' THEN 1 ELSE 0 END, COALESCE(rank, 999999), id", (r["id"],))]
             r["open_items"] = sum(1 for t in r["items"] if t["status"] == "offen")
     return templates.TemplateResponse(request, "listen.html", ctx(request, rows=rows))

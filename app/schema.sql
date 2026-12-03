@@ -53,7 +53,8 @@ CREATE TABLE IF NOT EXISTS tasks (
   notes TEXT,
   recur_unit TEXT,                           -- day | week | month | year
   recur_n INTEGER,
-  last_done TEXT
+  last_done TEXT,
+  rank INTEGER                               -- manuelle Reihenfolge im Projekt
 );
 
 CREATE TABLE IF NOT EXISTS notes (
