@@ -447,6 +447,27 @@ def project_set_due(request: Request, project_id: int, due: str = Form("")):
     return _back(request, f"/projekt/{project_id}")
 
 
+@app.post("/routine/{routine_id}/delete")
+def routine_delete(request: Request, routine_id: int):
+    """Ganze Routine mit allen Punkten und Läufen löschen."""
+    if (redir := guard(request)):
+        return redir
+    with db.connect() as conn:
+        row = conn.execute("SELECT name, kind FROM projects WHERE id = ?", (routine_id,)).fetchone()
+        if row is None:
+            raise HTTPException(404)
+        if row["kind"] != "routine":
+            raise HTTPException(400)
+        conn.execute("DELETE FROM routine_runs WHERE project_id = ?", (routine_id,))
+        conn.execute("DELETE FROM tasks WHERE project_id = ?", (routine_id,))
+        conn.execute("DELETE FROM notes WHERE project_id = ?", (routine_id,))
+        conn.execute("DELETE FROM assets WHERE project_id = ?", (routine_id,))
+        conn.execute("DELETE FROM projects WHERE id = ?", (routine_id,))
+        conn.commit()
+    db.audit("routine.delete", f"{row['name']} (id {routine_id})")
+    return RedirectResponse("/routinen", status_code=303)
+
+
 @app.post("/routine/{project_id}/naechster")
 def routine_set_next(request: Request, project_id: int, next_run: str = Form("")):
     """Nächsten Lauf einer Routine von Hand verschieben."""

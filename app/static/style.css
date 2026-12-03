@@ -317,3 +317,10 @@ code{font:12.5px/1.4 var(--mono);background:#eeeae1;padding:2px 5px;border-radiu
 .recurpick{font:11.5px/1.2 var(--mono);color:var(--muted);background:transparent;border:1px solid transparent;border-radius:6px;padding:2px 3px;cursor:pointer;max-width:150px}
 .recurpick:hover{border-color:#ded8c9;background:#fdfbf6}
 .recurpick:focus{outline:none;border-color:var(--accent);background:#fff}
+
+.dangerline{margin:0 0 18px}
+.btn.danger{background:#fff;color:var(--over);border:1px solid #e3b4b4}
+.btn.danger:hover{background:#fbecec;border-color:#d99}
+form.del{margin:0;align-self:start}
+form.del button{all:unset;cursor:pointer;width:24px;height:24px;display:grid;place-items:center;border-radius:6px;color:#b9b1a1;font-size:12px}
+form.del button:hover{background:#fbecec;color:var(--over)}

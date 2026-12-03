@@ -60,6 +60,15 @@
 </div>
 {% endif %}
 
+{% if p.kind == 'routine' %}
+<div class="dangerline">
+  <form method="post" action="/routine/{{ p.id }}/delete"
+        onsubmit="return confirm('Routine „{{ p.name }}“ mit allen Punkten und bisherigen Läufen löschen? Das lässt sich nicht rückgängig machen.');">
+    <button class="btn danger" type="submit">Routine löschen</button>
+  </form>
+</div>
+{% endif %}
+
 <div class="dgrid">
   <div class="col">
     <section class="group">

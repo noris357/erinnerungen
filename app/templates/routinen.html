@@ -18,6 +18,10 @@
       </div>
     </div>
     <div class="rsteps">{{ r.due_count }} fällig</div>
+    <form method="post" action="/routine/{{ r.id }}/delete" class="del"
+          onsubmit="return confirm('Routine „{{ r.name }}“ mit allen Punkten löschen? Das lässt sich nicht rückgängig machen.');">
+      <button type="submit" aria-label="Routine löschen" title="Routine löschen">✕</button>
+    </form>
   </div>
   {% if r.due_today and r.cadence and r.steps %}
   <form method="post" action="/routine/{{ r.id }}/complete" class="raction">
