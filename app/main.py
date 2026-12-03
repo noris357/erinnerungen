@@ -9,6 +9,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from fastapi import HTTPException, FastAPI, File, Form, Request, UploadFile
+from fastapi.responses import JSONResponse
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -410,6 +411,22 @@ def task_set_due(request: Request, task_id: int, due: str = Form("")):
         conn.commit()
     db.audit("task.due", f"{row['title']} -> {value or 'ohne Datum'}")
     return _back(request, f"/projekt/{row['project_id']}")
+
+
+@app.post("/projekt/{project_id}/reorder")
+def project_reorder(request: Request, project_id: int, order: str = Form("")):
+    """Neue Reihenfolge der offenen Punkte (kommagetrennte IDs) übernehmen."""
+    if (redir := guard(request)):
+        return redir
+    ids = [int(x) for x in order.split(",") if x.strip().isdigit()]
+    with db.connect() as conn:
+        valid = {r["id"] for r in conn.execute(
+            "SELECT id FROM tasks WHERE project_id = ? AND status != 'erledigt'", (project_id,))}
+        ids = [i for i in ids if i in valid]
+        for pos, tid in enumerate(ids, start=1):
+            conn.execute("UPDATE tasks SET rank = ? WHERE id = ?", (pos, tid))
+        conn.commit()
+    return JSONResponse({"ok": True, "count": len(ids)})
 
 
 @app.post("/tasks/{task_id}/move")

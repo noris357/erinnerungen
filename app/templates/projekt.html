@@ -92,9 +92,10 @@
         {% endif %}
         <button type="submit" class="add" aria-label="Anlegen">+</button>
       </form>
-      <div class="list">
+      <div class="list" id="openlist" data-project="{{ p.id }}">
         {% for t in tasks_open %}
-        <form method="post" action="/tasks/{{ t.id }}/due" class="task">
+        <form method="post" action="/tasks/{{ t.id }}/due" class="task {% if p.kind == 'routine' %}reorderable{% endif %}" data-id="{{ t.id }}">
+          {% if p.kind == 'routine' %}<span class="grip" draggable="true" title="Ziehen zum Sortieren" aria-label="Ziehen zum Sortieren">⋮⋮</span>{% endif %}
           <button class="box" type="submit" formaction="/tasks/{{ t.id }}/toggle" aria-label="Erledigt umschalten"></button>
           <div>
             <div class="title">{{ t.title }}</div>

@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Erinnerungen{% endblock %}</title>
-<link rel="stylesheet" href="/static/style.css?v=13">
+<link rel="stylesheet" href="/static/style.css?v=14">
 </head>
 <body>
 {% if not bare %}
@@ -46,6 +46,70 @@ document.querySelectorAll('.dueinput').forEach(function (i) {
   i.addEventListener('focus', function () { i.classList.remove('empty'); });
   i.addEventListener('blur', sync);
 });
+
+/* Drag & Drop für Routine-Punkte */
+(function () {
+  var list = document.getElementById('openlist');
+  if (!list || !list.querySelector('.task.reorderable')) return;
+  var dragRow = null;
+
+  function getRowAfter(y) {
+    var rows = Array.prototype.slice.call(list.querySelectorAll('form.task.reorderable')).filter(function (r) { return r !== dragRow; });
+    for (var i = 0; i < rows.length; i++) {
+      var b = rows[i].getBoundingClientRect();
+      if (y < b.top + b.height / 2) return rows[i];
+    }
+    return null;
+  }
+  function syncArrows() {
+    var rows = Array.prototype.slice.call(list.querySelectorAll('form.task.reorderable'));
+    rows.forEach(function (f, i) {
+      var up = f.querySelector('.mv[value="up"]'), down = f.querySelector('.mv[value="down"]');
+      if (up) up.disabled = (i === 0);
+      if (down) down.disabled = (i === rows.length - 1);
+    });
+  }
+  function finish() {
+    if (!dragRow) return;
+    dragRow.classList.remove('dragging');
+    var ids = Array.prototype.slice.call(list.querySelectorAll('form.task.reorderable')).map(function (f) { return f.dataset.id; });
+    var pid = list.dataset.project;
+    if (ids.length) {
+      fetch('/projekt/' + pid + '/reorder', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'order=' + encodeURIComponent(ids.join(','))
+      });
+    }
+    syncArrows();
+    dragRow = null;
+  }
+
+  list.addEventListener('dragstart', function (e) {
+    var grip = e.target && e.target.closest ? e.target.closest('.grip') : null;
+    if (!grip) return;
+    dragRow = grip.closest('form.task.reorderable');
+    if (!dragRow) return;
+    dragRow.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', dragRow.dataset.id); } catch (_) {}
+  });
+  list.addEventListener('dragover', function (e) {
+    if (!dragRow) return;
+    e.preventDefault();
+    var after = getRowAfter(e.clientY);
+    if (after == null) list.appendChild(dragRow);
+    else if (after !== dragRow) list.insertBefore(dragRow, after);
+  });
+  list.addEventListener('drop', function (e) {
+    if (!dragRow) return;
+    e.preventDefault();
+    finish();
+  });
+  list.addEventListener('dragend', function () {
+    if (dragRow) { dragRow.classList.remove('dragging'); dragRow = null; }
+  });
+})();
 </script>
 </body>
 </html>
