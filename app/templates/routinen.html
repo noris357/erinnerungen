@@ -24,9 +24,9 @@
     </form>
   </div>
   {% if r.due_today and r.cadence and r.steps %}
-  <form method="post" action="/routine/{{ r.id }}/complete" class="raction">
-    <button class="btn primary" type="submit">Lauf abschließen</button>
-    <span class="muted">hakt den Lauf ab und plant den nächsten</span>
+  <form method="post" action="/routine/{{ r.id }}/restart" class="raction">
+    <button class="btn primary" type="submit">Routine neu beginnen</button>
+    <span class="muted">öffnet alle Schritte wieder</span>
   </form>
   {% endif %}
 </div>

@@ -46,12 +46,12 @@
   {% endif %}
 </div>
 
-{% if p.kind == 'routine' and p.cadence %}
+{% if p.kind == 'routine' %}
 <div class="rbar">
-  <form method="post" action="/routine/{{ p.id }}/complete">
-    <button class="btn primary" type="submit">Lauf abschließen</button>
+  <form method="post" action="/routine/{{ p.id }}/restart">
+    <button class="btn primary" type="submit">Routine neu beginnen</button>
   </form>
-  <span class="muted">Setzt die Schritte zurück und plant den nächsten Lauf am {{ fmt_due(p.next_run) }}.</span>
+  <span class="muted">Öffnet alle Schritte wieder.{% if p.cadence %} Plant den nächsten Lauf am {{ fmt_due(p.next_run) }}.{% endif %}</span>
   {% if runs %}
   <div class="rhist">
     {% for r in runs %}<span class="pill">{{ fmt_due(r.run_date) }}</span>{% endfor %}

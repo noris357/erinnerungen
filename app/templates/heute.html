@@ -46,9 +46,9 @@
       {% endfor %}
     </div>
     {% if not r.has_recur %}
-    <form method="post" action="/routine/{{ r.id }}/complete" class="raction">
-      <button class="btn primary" type="submit">Lauf abschließen</button>
-      <span class="muted">plant den nächsten Lauf</span>
+    <form method="post" action="/routine/{{ r.id }}/restart" class="raction">
+      <button class="btn primary" type="submit">Routine neu beginnen</button>
+      <span class="muted">öffnet alle Schritte wieder</span>
     </form>
     {% endif %}
   </div>

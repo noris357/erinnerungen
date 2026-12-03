@@ -546,20 +546,23 @@ def toggle_task(request: Request, task_id: int):
         row = conn.execute("SELECT * FROM tasks WHERE id = ?", (task_id,)).fetchone()
         if row:
             done = row["status"] != "erledigt"
-            if done and row["recur_unit"] and row["recur_n"]:
-                # wiederkehrend: abhaken plant direkt den nächsten Termin
-                start = date.today()
-                if row["due"]:
-                    try:
-                        start = max(start, date.fromisoformat(row["due"][:10]))
-                    except ValueError:
-                        pass
-                nxt = advance_recur(start, row["recur_unit"], row["recur_n"]).isoformat()
-                conn.execute("UPDATE tasks SET due = ?, last_done = ?, done_at = ? WHERE id = ?",
-                             (nxt, now_iso(), now_iso(), task_id))
+            if done:
+                if row["recur_unit"] and row["recur_n"]:
+                    # wiederkehrender Schritt: durchstreichen + nächsten Termin vorplanen
+                    start = date.today()
+                    if row["due"]:
+                        try:
+                            start = max(start, date.fromisoformat(row["due"][:10]))
+                        except ValueError:
+                            pass
+                    nxt = advance_recur(start, row["recur_unit"], row["recur_n"]).isoformat()
+                    conn.execute("UPDATE tasks SET status = 'erledigt', due = ?, last_done = ?, done_at = ? "
+                                 "WHERE id = ?", (nxt, now_iso(), now_iso(), task_id))
+                else:
+                    conn.execute("UPDATE tasks SET status = 'erledigt', done_at = ? WHERE id = ?",
+                                 (now_iso(), task_id))
             else:
-                conn.execute("UPDATE tasks SET status = ?, done_at = ? WHERE id = ?",
-                             ("erledigt" if done else "offen", now_iso() if done else None, task_id))
+                conn.execute("UPDATE tasks SET status = 'offen', done_at = NULL WHERE id = ?", (task_id,))
             conn.commit()
     return RedirectResponse(request.headers.get("referer", "/"), status_code=303)
 
@@ -825,6 +828,28 @@ def routines_page(request: Request):
             d["due_today"] = bool(d["due_count"]) or bool(d["next_run"] and d["next_run"] <= today)
             rows.append(d)
     return templates.TemplateResponse(request, "routinen.html", ctx(request, rows=rows))
+
+
+@app.post("/routine/{project_id}/restart")
+def restart_routine(request: Request, project_id: int):
+    """Routine neu beginnen: alle Schritte wieder öffnen, Takt-Routinen laufen weiter."""
+    if (redir := guard(request)):
+        return redir
+    with db.connect() as conn:
+        row = conn.execute("SELECT * FROM projects WHERE id = ? AND kind = 'routine'", (project_id,)).fetchone()
+        if not row:
+            return RedirectResponse("/routinen", status_code=303)
+        if row["cadence"]:
+            run_date = row["next_run"] or date.today().isoformat()
+            run_day = date.fromisoformat(run_date[:10])
+            conn.execute("INSERT INTO routine_runs(project_id, run_date, done_at) VALUES(?,?,?)",
+                         (project_id, run_date, now_iso()))
+            conn.execute("UPDATE projects SET next_run = ?, last_done = ? WHERE id = ?",
+                         (advance(row["cadence"], row["weekday"], run_day).isoformat(), now_iso(), project_id))
+        conn.execute("UPDATE tasks SET status = 'offen', done_at = NULL WHERE project_id = ?", (project_id,))
+        conn.commit()
+    db.audit("routine_restart", str(project_id))
+    return RedirectResponse(request.headers.get("referer", "/routinen"), status_code=303)
 
 
 @app.post("/routine/{project_id}/complete")
