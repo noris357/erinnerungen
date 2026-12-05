@@ -659,15 +659,22 @@ def project_page(request: Request, project_id: int):
             "SELECT * FROM assets WHERE project_id = ? ORDER BY id DESC", (project_id,))]
         runs = [dict(r) for r in conn.execute(
             "SELECT * FROM routine_runs WHERE project_id = ? ORDER BY run_date DESC LIMIT 8", (project_id,))]
-    tasks_open = [t for t in tasks if t["status"] != "erledigt"]
-    tasks_done = [t for t in tasks if t["status"] == "erledigt"]
-    done = len(tasks_done)
+        milestones = [dict(r) for r in conn.execute(
+            "SELECT * FROM milestones WHERE project_id = ? ORDER BY COALESCE(rank, 9999), id", (project_id,))]
+    for ms in milestones:
+        ms_tasks = [t for t in tasks if t["milestone_id"] == ms["id"]]
+        ms["tasks_open"] = [t for t in ms_tasks if t["status"] != "erledigt"]
+        ms["tasks_done"] = [t for t in ms_tasks if t["status"] == "erledigt"]
+    tasks_free = [t for t in tasks if not t["milestone_id"]]
+    tasks_open = [t for t in tasks_free if t["status"] != "erledigt"]
+    tasks_done = [t for t in tasks_free if t["status"] == "erledigt"]
+    done = len([t for t in tasks if t["status"] == "erledigt"])
     pct = round(100 * done / len(tasks)) if tasks else 0
     return templates.TemplateResponse(request, "projekt.html", ctx(
         request, p=p, tasks=tasks, tasks_open=tasks_open, tasks_done=tasks_done,
-        notes=notes, assets=assets, pct=pct,
+        notes=notes, assets=assets, pct=pct, milestones=milestones,
         open_count=len(tasks_open), runs=runs,
-        steps_open=len(tasks_open)))
+        steps_open=len([t for t in tasks if t["status"] != "erledigt"])))
 
 
 @app.post("/projekt/{project_id}/task")
@@ -828,6 +835,168 @@ def routines_page(request: Request):
             d["due_today"] = bool(d["due_count"]) or bool(d["next_run"] and d["next_run"] <= today)
             rows.append(d)
     return templates.TemplateResponse(request, "routinen.html", ctx(request, rows=rows))
+
+
+# ---------------------------------------------------------------- Gemini-Schnittstelle
+GEMINI_TOKEN = os.environ.get("GEMINI_TOKEN", "")
+
+
+@app.get("/api/gemini/project")
+def gemini_create_project(request: Request, token: str = "", name: str = "",
+                           area: str = "", goal: str = "", kind: str = "projekt"):
+    """Projekt/Idee per GET anlegen — für Gemini & Co., die nur Links öffnen können.
+
+    Aufruf: /api/gemini/project?token=...&name=Neues+Projekt&area=Business&goal=Kurzbeschreibung
+    Legt standardmäßig ein Projekt an; kind=idee legt stattdessen eine Idee an.
+    """
+    if not GEMINI_TOKEN or token != GEMINI_TOKEN:
+        raise HTTPException(403, "ungültiger oder fehlender Token")
+    name = name.strip()
+    if not name:
+        raise HTTPException(400, "name fehlt")
+    kind = kind if kind in ("projekt", "idee") else "projekt"
+    slug = slugify(name)
+    with db.connect() as conn:
+        base, n = slug, 2
+        while conn.execute("SELECT 1 FROM projects WHERE slug = ?", (slug,)).fetchone():
+            slug = f"{base}-{n}"
+            n += 1
+        if kind == "projekt":
+            next_rank = conn.execute(
+                "SELECT COALESCE(MAX(rank), 0) + 1 FROM projects WHERE kind = 'projekt'").fetchone()[0]
+            conn.execute(
+                "INSERT INTO projects(name, slug, symbol, color, area, goal, created_at, kind, rank) "
+                "VALUES(?,?,?,?,?,?,?,?,?)",
+                (name, slug, "folder", "#1e6b57", area.strip(), goal.strip(), now_iso(), kind, next_rank))
+        else:
+            conn.execute(
+                "INSERT INTO projects(name, slug, symbol, color, area, goal, created_at, kind) "
+                "VALUES(?,?,?,?,?,?,?,?)",
+                (name, slug, "folder", "#1e6b57", area.strip(), goal.strip(), now_iso(), kind))
+        pid = conn.execute("SELECT id FROM projects WHERE slug = ?", (slug,)).fetchone()["id"]
+        conn.commit()
+    db.audit("gemini.project_create", f"{kind}: {name} (id {pid})")
+    return JSONResponse({"ok": True, "id": pid, "kind": kind, "name": name,
+                          "url": f"https://5-222-47-5.sslip.io/projekt/{pid}"})
+
+
+@app.post("/projekt/{project_id}/milestone")
+def milestone_create(request: Request, project_id: int, title: str = Form(""), criterion: str = Form("")):
+    """Neuen Meilenstein in einem Projekt anlegen."""
+    if (redir := guard(request)):
+        return redir
+    title = title.strip()
+    if not title or not project_exists(project_id):
+        return RedirectResponse(f"/projekt/{project_id}", status_code=303)
+    with db.connect() as conn:
+        next_rank = conn.execute(
+            "SELECT COALESCE(MAX(rank), 0) + 1 FROM milestones WHERE project_id = ?", (project_id,)).fetchone()[0]
+        conn.execute(
+            "INSERT INTO milestones(project_id, title, criterion, rank, created_at) VALUES(?,?,?,?,?)",
+            (project_id, title, criterion.strip(), next_rank, now_iso()))
+        conn.commit()
+    return RedirectResponse(f"/projekt/{project_id}", status_code=303)
+
+
+@app.post("/milestone/{milestone_id}/edit")
+def milestone_edit(request: Request, milestone_id: int, title: str = Form(""), criterion: str = Form("")):
+    """Titel/Fertigstellungskriterium eines Meilensteins ändern."""
+    if (redir := guard(request)):
+        return redir
+    title = title.strip()
+    with db.connect() as conn:
+        row = conn.execute("SELECT project_id FROM milestones WHERE id = ?", (milestone_id,)).fetchone()
+        if row is None:
+            raise HTTPException(404)
+        if title:
+            conn.execute("UPDATE milestones SET title = ?, criterion = ? WHERE id = ?",
+                         (title, criterion.strip(), milestone_id))
+            conn.commit()
+    return _back(request, f"/projekt/{row['project_id']}")
+
+
+@app.post("/milestone/{milestone_id}/toggle")
+def milestone_toggle(request: Request, milestone_id: int):
+    """Meilenstein als abgeschlossen markieren oder wieder öffnen."""
+    if (redir := guard(request)):
+        return redir
+    with db.connect() as conn:
+        row = conn.execute("SELECT project_id, status FROM milestones WHERE id = ?", (milestone_id,)).fetchone()
+        if row is None:
+            raise HTTPException(404)
+        done = row["status"] != "erledigt"
+        conn.execute("UPDATE milestones SET status = ?, done_at = ? WHERE id = ?",
+                     ("erledigt" if done else "offen", now_iso() if done else None, milestone_id))
+        conn.commit()
+    return _back(request, f"/projekt/{row['project_id']}")
+
+
+@app.post("/milestone/{milestone_id}/delete")
+def milestone_delete(request: Request, milestone_id: int):
+    """Meilenstein mit allen zugehörigen Schritten löschen."""
+    if (redir := guard(request)):
+        return redir
+    with db.connect() as conn:
+        row = conn.execute("SELECT project_id, title FROM milestones WHERE id = ?", (milestone_id,)).fetchone()
+        if row is None:
+            raise HTTPException(404)
+        conn.execute("DELETE FROM tasks WHERE milestone_id = ?", (milestone_id,))
+        conn.execute("DELETE FROM milestones WHERE id = ?", (milestone_id,))
+        conn.commit()
+    db.audit("milestone.delete", f"{row['title']} (id {milestone_id})")
+    return _back(request, f"/projekt/{row['project_id']}")
+
+
+@app.post("/projekt/{project_id}/milestones/reorder")
+def milestones_reorder(request: Request, project_id: int, order: str = Form("")):
+    """Neue Reihenfolge der Meilensteine (kommagetrennte IDs) übernehmen."""
+    if (redir := guard(request)):
+        return redir
+    ids = [int(x) for x in order.split(",") if x.strip().isdigit()]
+    with db.connect() as conn:
+        valid = {r["id"] for r in conn.execute(
+            "SELECT id FROM milestones WHERE project_id = ?", (project_id,))}
+        ids = [i for i in ids if i in valid]
+        for pos, mid in enumerate(ids, start=1):
+            conn.execute("UPDATE milestones SET rank = ? WHERE id = ?", (pos, mid))
+        conn.commit()
+    return JSONResponse({"ok": True, "count": len(ids)})
+
+
+@app.post("/milestone/{milestone_id}/task")
+def milestone_task(request: Request, milestone_id: int, title: str = Form(""), due: str = Form("")):
+    """Schritt innerhalb eines Meilensteins anlegen."""
+    if (redir := guard(request)):
+        return redir
+    with db.connect() as conn:
+        row = conn.execute("SELECT project_id FROM milestones WHERE id = ?", (milestone_id,)).fetchone()
+        if row is None:
+            raise HTTPException(404)
+        text, _, quick_due = parse_quick(title.strip())
+        if text:
+            next_rank = conn.execute(
+                "SELECT COALESCE(MAX(rank), 0) + 1 FROM tasks WHERE milestone_id = ?", (milestone_id,)).fetchone()[0]
+            conn.execute(
+                "INSERT INTO tasks(project_id, milestone_id, title, due, created_at, rank) VALUES(?,?,?,?,?,?)",
+                (row["project_id"], milestone_id, text, due or quick_due, now_iso(), next_rank))
+            conn.commit()
+    return RedirectResponse(f"/projekt/{row['project_id']}", status_code=303)
+
+
+@app.post("/milestone/{milestone_id}/reorder")
+def milestone_tasks_reorder(request: Request, milestone_id: int, order: str = Form("")):
+    """Neue Reihenfolge der Schritte innerhalb eines Meilensteins übernehmen."""
+    if (redir := guard(request)):
+        return redir
+    ids = [int(x) for x in order.split(",") if x.strip().isdigit()]
+    with db.connect() as conn:
+        valid = {r["id"] for r in conn.execute(
+            "SELECT id FROM tasks WHERE milestone_id = ? AND status != 'erledigt'", (milestone_id,))}
+        ids = [i for i in ids if i in valid]
+        for pos, tid in enumerate(ids, start=1):
+            conn.execute("UPDATE tasks SET rank = ? WHERE id = ?", (pos, tid))
+        conn.commit()
+    return JSONResponse({"ok": True, "count": len(ids)})
 
 
 @app.post("/note/{note_id}/edit")

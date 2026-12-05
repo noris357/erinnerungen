@@ -8,7 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="/static/app-icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="/static/app-icon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/static/app-icon.png">
-<link rel="stylesheet" href="/static/style.css?v=18">
+<link rel="stylesheet" href="/static/style.css?v=19">
 </head>
 <body>
 {% if not bare %}
@@ -63,10 +63,9 @@ window.cancelNote = function (id) {
   el.querySelector('.nedit').style.display = 'none';
 };
 
-/* Drag & Drop für Routine-Punkte */
-(function () {
-  var list = document.getElementById('openlist');
-  if (!list || !list.querySelector('.task.reorderable')) return;
+/* Drag & Drop für Routine-Punkte und Meilenstein-Schritte (eine Instanz je Liste) */
+document.querySelectorAll('.reorder-list').forEach(function (list) {
+  if (!list.querySelector('.task.reorderable')) return;
   var dragRow = null;
 
   function getRowAfter(y) {
@@ -88,9 +87,9 @@ window.cancelNote = function (id) {
     if (!dragRow) return;
     dragRow.classList.remove('dragging');
     var ids = Array.prototype.slice.call(list.querySelectorAll('form.task.reorderable')).map(function (f) { return f.dataset.id; });
-    var pid = list.dataset.project;
-    if (ids.length) {
-      fetch('/projekt/' + pid + '/reorder', {
+    var url = list.dataset.reorderUrl;
+    if (ids.length && url) {
+      fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: 'order=' + encodeURIComponent(ids.join(','))
@@ -124,7 +123,94 @@ window.cancelNote = function (id) {
   list.addEventListener('dragend', function () {
     if (dragRow) { dragRow.classList.remove('dragging'); dragRow = null; }
   });
+});
+
+/* Drag & Drop für Meilensteine selbst */
+(function () {
+  var list = document.getElementById('mslist');
+  if (!list) return;
+  var dragRow = null;
+
+  function getRowAfter(y) {
+    var rows = Array.prototype.slice.call(list.querySelectorAll('.milestone')).filter(function (r) { return r !== dragRow; });
+    for (var i = 0; i < rows.length; i++) {
+      var b = rows[i].getBoundingClientRect();
+      if (y < b.top + b.height / 2) return rows[i];
+    }
+    return null;
+  }
+  function syncNumbers() {
+    Array.prototype.slice.call(list.querySelectorAll('.milestone')).forEach(function (f, i) {
+      var no = f.querySelector('.msno');
+      if (no) no.textContent = i + 1;
+    });
+  }
+  function finish() {
+    if (!dragRow) return;
+    dragRow.classList.remove('dragging');
+    var ids = Array.prototype.slice.call(list.querySelectorAll('.milestone')).map(function (f) { return f.dataset.id; });
+    if (ids.length) {
+      fetch(list.dataset.reorderUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'order=' + encodeURIComponent(ids.join(','))
+      });
+    }
+    syncNumbers();
+    dragRow = null;
+  }
+
+  list.addEventListener('dragstart', function (e) {
+    var grip = e.target && e.target.closest ? e.target.closest('.mshead > .grip') : null;
+    if (!grip) return;
+    dragRow = grip.closest('.milestone');
+    if (!dragRow) return;
+    dragRow.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', dragRow.dataset.id); } catch (_) {}
+  });
+  list.addEventListener('dragover', function (e) {
+    if (!dragRow) return;
+    e.preventDefault();
+    var after = getRowAfter(e.clientY);
+    if (after == null) list.appendChild(dragRow);
+    else if (after !== dragRow) list.insertBefore(dragRow, after);
+  });
+  list.addEventListener('drop', function (e) {
+    if (!dragRow) return;
+    e.preventDefault();
+    finish();
+  });
+  list.addEventListener('dragend', function () {
+    if (dragRow) { dragRow.classList.remove('dragging'); dragRow = null; }
+  });
 })();
+
+/* Meilensteine auf- und zuklappen */
+window.toggleMilestone = function (id) {
+  var body = document.getElementById('ms-body-' + id);
+  var btn = document.getElementById('ms-toggle-' + id);
+  if (!body) return;
+  var open = body.style.display !== 'none';
+  body.style.display = open ? 'none' : '';
+  if (btn) btn.textContent = open ? '▸' : '▾';
+};
+window.editMilestone = function (id) {
+  var el = document.getElementById('ms-' + id);
+  if (!el) return;
+  el.querySelector('.msview').style.display = 'none';
+  el.querySelector('.msedit').style.display = 'flex';
+  el.querySelectorAll('.msedit-only').forEach(function (b) { b.style.display = ''; });
+  el.querySelectorAll('.msview-only').forEach(function (b) { b.style.display = 'none'; });
+};
+window.cancelMilestone = function (id) {
+  var el = document.getElementById('ms-' + id);
+  if (!el) return;
+  el.querySelector('.msview').style.display = '';
+  el.querySelector('.msedit').style.display = 'none';
+  el.querySelectorAll('.msedit-only').forEach(function (b) { b.style.display = 'none'; });
+  el.querySelectorAll('.msview-only').forEach(function (b) { b.style.display = ''; });
+};
 </script>
 </body>
 </html>

@@ -40,9 +40,21 @@ CREATE TABLE IF NOT EXISTS routine_runs (
   done_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS milestones (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  criterion TEXT DEFAULT '',                 -- Fertigstellungskriterium
+  status TEXT NOT NULL DEFAULT 'offen',      -- offen | erledigt
+  rank INTEGER,
+  created_at TEXT NOT NULL,
+  done_at TEXT
+);
+
 CREATE TABLE IF NOT EXISTS tasks (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   project_id INTEGER REFERENCES projects(id) ON DELETE SET NULL,
+  milestone_id INTEGER REFERENCES milestones(id) ON DELETE SET NULL,
   title TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'offen',      -- offen | erledigt
   prio TEXT NOT NULL DEFAULT '',             -- '' | mid | hi

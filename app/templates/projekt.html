@@ -71,8 +71,97 @@
 
 <div class="dgrid">
   <div class="col">
+    {% if p.kind == 'projekt' %}
     <section class="group">
-      <div class="group-head"><h2>{% if p.kind == 'routine' %}Punkte{% else %}Aufgaben{% endif %}</h2><span class="n">{{ open_count }} offen</span></div>
+      <div class="group-head"><h2>Meilensteine</h2><span class="n">{{ milestones|length }}</span></div>
+      <div class="mslist" id="mslist" data-reorder-url="/projekt/{{ p.id }}/milestones/reorder">
+        {% for ms in milestones %}
+        <div class="milestone {% if ms.status == 'erledigt' %}done{% endif %}" id="ms-{{ ms.id }}" data-id="{{ ms.id }}">
+          <div class="mshead">
+            <span class="grip" draggable="true" title="Ziehen zum Sortieren" aria-label="Ziehen zum Sortieren">⋮⋮</span>
+            <button type="button" class="mstoggle" id="ms-toggle-{{ ms.id }}" onclick="toggleMilestone({{ ms.id }})" aria-label="Auf-/zuklappen">▾</button>
+            <span class="msno">{{ loop.index }}</span>
+            <div class="msview" style="flex:1;min-width:0">
+              <div class="mstitle">{{ ms.title }}</div>
+              {% if ms.criterion %}<div class="mscrit">Fertig, wenn: {{ ms.criterion }}</div>{% endif %}
+            </div>
+            <div class="msedit" style="display:none">
+              <input name="title" form="msform-{{ ms.id }}" value="{{ ms.title }}" placeholder="Titel">
+              <input name="criterion" form="msform-{{ ms.id }}" value="{{ ms.criterion }}" placeholder="Fertigstellungskriterium">
+            </div>
+            <span class="msbadge">{{ ms.tasks_done|length }}/{{ ms.tasks_open|length + ms.tasks_done|length }}</span>
+            <span class="msctl">
+              <form method="post" action="/milestone/{{ ms.id }}/edit" id="msform-{{ ms.id }}" style="display:contents"></form>
+              <button type="submit" form="msform-{{ ms.id }}" class="nbtn msedit-only" style="display:none" aria-label="Speichern" title="Speichern">✓</button>
+              <button type="button" class="nbtn msedit-only" style="display:none" aria-label="Abbrechen" title="Abbrechen" onclick="cancelMilestone({{ ms.id }})">⨯</button>
+              <button type="button" class="nbtn msview-only" aria-label="Bearbeiten" title="Bearbeiten" onclick="editMilestone({{ ms.id }})">✎</button>
+              <form method="post" action="/milestone/{{ ms.id }}/toggle" style="display:contents">
+                <button type="submit" class="nbtn" aria-label="{% if ms.status == 'erledigt' %}wieder öffnen{% else %}abschließen{% endif %}" title="{% if ms.status == 'erledigt' %}wieder öffnen{% else %}als abgeschlossen markieren{% endif %}">{% if ms.status == 'erledigt' %}↺{% else %}✔{% endif %}</button>
+              </form>
+              <form method="post" action="/milestone/{{ ms.id }}/delete" style="display:contents"
+                    onsubmit="return confirm('Meilenstein „{{ ms.title }}“ mit allen Schritten löschen?');">
+                <button type="submit" class="nbtn" aria-label="Löschen" title="Meilenstein löschen">✕</button>
+              </form>
+            </span>
+          </div>
+          <div class="msbody" id="ms-body-{{ ms.id }}">
+            <form class="quickadd small" method="post" action="/milestone/{{ ms.id }}/task">
+              <input name="title" placeholder="Neuer Schritt — !morgen setzt die Frist" autocomplete="off">
+              <input name="due" type="date" class="dateinput">
+              <button type="submit" class="add" aria-label="Anlegen">+</button>
+            </form>
+            <div class="list reorder-list" data-reorder-url="/milestone/{{ ms.id }}/reorder">
+              {% for t in ms.tasks_open %}
+              <form method="post" action="/tasks/{{ t.id }}/due" class="task reorderable" data-id="{{ t.id }}">
+                <span class="grip" draggable="true" title="Ziehen zum Sortieren" aria-label="Ziehen zum Sortieren">⋮⋮</span>
+                <button class="box" type="submit" formaction="/tasks/{{ t.id }}/toggle" aria-label="Erledigt umschalten"></button>
+                <div>
+                  <div class="title"><span class="stepno">{{ loop.index }}</span>{{ t.title }}</div>
+                  <div class="meta">
+                    <input type="date" name="due" class="dueinput {{ due_class(t.due, t.status) }}"
+                           value="{{ t.due or '' }}" title="{{ fmt_due(t.due) or 'Datum setzen' }}"
+                           aria-label="Datum" onchange="this.form.action='/tasks/{{ t.id }}/due';this.form.submit()">
+                  </div>
+                </div>
+                <span class="rowctl">
+                  <button type="submit" formaction="/tasks/{{ t.id }}/delete" class="del"
+                          aria-label="Schritt löschen" title="Schritt löschen"
+                          onclick="return confirm('Diesen Schritt löschen?');">✕</button>
+                </span>
+              </form>
+              {% endfor %}
+              {% if not ms.tasks_open %}<div class="pad muted small">Keine offenen Schritte.</div>{% endif %}
+            </div>
+            {% if ms.tasks_done %}
+            <div class="donebar small">Erledigt <span class="n">{{ ms.tasks_done|length }}</span></div>
+            <div class="list done">
+              {% for t in ms.tasks_done %}
+              <form method="post" action="/tasks/{{ t.id }}/toggle" class="task done">
+                <button class="box" type="submit" aria-label="Wieder öffnen"></button>
+                <div><div class="title">{{ t.title }}</div></div>
+                <span class="prio"></span>
+              </form>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+        {% if not milestones %}<div class="pad muted">Noch keine Meilensteine.</div>{% endif %}
+      </div>
+      <details class="newbox">
+        <summary>Meilenstein hinzufügen</summary>
+        <form method="post" action="/projekt/{{ p.id }}/milestone" class="stack">
+          <input name="title" placeholder="Titel, z. B. „Ausrichtung & Bestandsaufnahme“" required>
+          <input name="criterion" placeholder="Fertigstellungskriterium (optional)">
+          <button class="btn primary" type="submit">Meilenstein anlegen</button>
+        </form>
+      </details>
+    </section>
+    {% endif %}
+
+    <section class="group">
+      <div class="group-head"><h2>{% if p.kind == 'routine' %}Punkte{% elif p.kind == 'projekt' %}Weitere Aufgaben{% else %}Aufgaben{% endif %}</h2><span class="n">{{ open_count }} offen</span></div>
       <form class="quickadd small" method="post" action="/projekt/{{ p.id }}/task">
         <input name="title" placeholder="{% if p.kind == 'routine' %}Neuer Punkt{% elif p.kind == 'liste' %}Neuer Eintrag{% else %}Neue Aufgabe — !morgen setzt die Frist{% endif %}" autocomplete="off">
         <input name="due" type="date" class="dateinput">
@@ -92,7 +181,7 @@
         {% endif %}
         <button type="submit" class="add" aria-label="Anlegen">+</button>
       </form>
-      <div class="list" id="openlist" data-project="{{ p.id }}">
+      <div class="list {% if p.kind == 'routine' %}reorder-list{% endif %}" id="openlist" data-reorder-url="/projekt/{{ p.id }}/reorder">
         {% for t in tasks_open %}
         <form method="post" action="/tasks/{{ t.id }}/due" class="task {% if p.kind == 'routine' %}reorderable{% endif %}" data-id="{{ t.id }}">
           {% if p.kind == 'routine' %}<span class="grip" draggable="true" title="Ziehen zum Sortieren" aria-label="Ziehen zum Sortieren">⋮⋮</span>{% endif %}

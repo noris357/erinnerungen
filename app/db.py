@@ -34,6 +34,7 @@ MIGRATIONS = [
     ("tasks", "recur_n", "INTEGER"),
     ("tasks", "last_done", "TEXT"),
     ("tasks", "rank", "INTEGER"),
+    ("tasks", "milestone_id", "INTEGER REFERENCES milestones(id) ON DELETE SET NULL"),
 ]
 
 

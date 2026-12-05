@@ -17,6 +17,7 @@ ICONS: dict[str, str] = {
     "star": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="m12 4 2.5 5.2 5.5.8-4 4 1 5.5-5-2.8-5 2.8 1-5.5-4-4 5.5-.8L12 4Z"/></svg>',
     "car": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15.5V13l1.8-4.2A2 2 0 0 1 7.7 7.5h8.6a2 2 0 0 1 1.9 1.3L20 13v2.5"/><path d="M4 15.5h16"/><circle cx="7.5" cy="17.2" r="1.6"/><circle cx="16.5" cy="17.2" r="1.6"/></svg>',
     "music": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',
+    "camera": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1-2h7l1 2h2A1.5 1.5 0 0 1 20 8.5v9A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5v-9Z"/><circle cx="12" cy="12.5" r="3.4"/></svg>',
 }
 
 ICON_NAMES = [
@@ -24,6 +25,7 @@ ICON_NAMES = [
     ("server", "Server"), ("folder", "Ordner"), ("book", "Buch"), ("briefcase", "Aktentasche"),
     ("home", "Haus"), ("heart", "Herz"), ("cart", "Warenkorb"), ("code", "Code"),
     ("calendar", "Kalender"), ("star", "Stern"), ("music", "Musik"), ("car", "Auto"),
+    ("camera", "Kamera"),
 ]
 
 COLORS = ["#1e6b57", "#a35a2b", "#b23a63", "#4a5a8a", "#7a6a3a", "#5b4a8a", "#2f6f8f", "#8a4a3a"]

@@ -348,3 +348,22 @@ form.task.dragging{opacity:.45;background:#f4efe6;box-shadow:inset 0 0 0 1px var
 .nedit textarea{resize:vertical}
 .nedit-actions{display:flex;gap:8px}
 .nedit-actions .btn{font-size:12.5px;padding:6px 12px}
+
+/* ---------- Meilensteine ---------- */
+.mslist{display:flex;flex-direction:column;gap:10px}
+.milestone{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.milestone.dragging{opacity:.5;box-shadow:inset 0 0 0 1px var(--accent)}
+.milestone.done .mstitle{color:#a9a294;text-decoration:line-through}
+.mshead{display:flex;align-items:flex-start;gap:8px;padding:12px 14px}
+.mstoggle{all:unset;cursor:pointer;width:18px;height:22px;display:grid;place-items:center;color:var(--muted);font-size:10px;flex:none;margin-top:1px}
+.msno{font:12px/1.6 var(--mono);color:var(--muted);min-width:16px;text-align:right;flex:none}
+.mstitle{font-weight:600;font-size:14.5px}
+.mscrit{font-size:12.5px;color:var(--muted);margin-top:2px;text-wrap:pretty}
+.msbadge{font:11.5px/1.6 var(--mono);color:var(--muted);white-space:nowrap;flex:none}
+.msctl{display:inline-flex;align-items:center;gap:2px;flex:none;margin-left:4px}
+.msedit{display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}
+.msedit input{font:13.5px/1.4 inherit;color:var(--ink);background:#fdfbf6;border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.msbody{padding:0 14px 14px 40px}
+.donebar.small{font-size:11px;margin:10px 0 4px}
+.pad.small{padding:10px 2px;font-size:12.5px}
+@media (max-width:640px){.msbody{padding-left:14px}}
